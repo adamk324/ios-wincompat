@@ -35,12 +35,19 @@ if ! git -C "${DEST}" submodule update --init --depth 1 "${SUBMODULES[@]}"; then
   git -C "${DEST}" submodule update --init "${SUBMODULES[@]}"
 fi
 
-if git -C "${DEST}" apply --check "${PATCH}" 2>/dev/null; then
-  git -C "${DEST}" apply "${PATCH}"
-  echo "Applied FEXCore Darwin patch"
-elif git -C "${DEST}" apply --reverse --check "${PATCH}" 2>/dev/null; then
-  echo "FEXCore Darwin patch already applied"
-else
-  echo "error: FEXCore Darwin patch does not apply cleanly" >&2
-  exit 1
-fi
+apply_patch() {
+  local repo="$1"
+  local patch="$2"
+  if git -C "${repo}" apply --check "${patch}" 2>/dev/null; then
+    git -C "${repo}" apply "${patch}"
+    echo "Applied $(basename "${patch}")"
+  elif git -C "${repo}" apply --reverse --check "${patch}" 2>/dev/null; then
+    echo "$(basename "${patch}") already applied"
+  else
+    echo "error: ${patch} does not apply cleanly" >&2
+    exit 1
+  fi
+}
+
+apply_patch "${DEST}" "${PATCH}"
+apply_patch "${DEST}/External/vixl" "${REPO_ROOT}/patches/vixl/0001-libcxx-transitive-includes.patch"

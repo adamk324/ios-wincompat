@@ -51,7 +51,7 @@ index 138d7ff..b64e8ef 100644
    # Binfmt_misc files must be installed prior to Source/ installs
    add_subdirectory(Data/binfmts/)
 diff --git a/FEXCore/Source/CMakeLists.txt b/FEXCore/Source/CMakeLists.txt
-index 61385d2..35809b6 100644
+index 61385d2..1e4c3f3 100644
 --- a/FEXCore/Source/CMakeLists.txt
 +++ b/FEXCore/Source/CMakeLists.txt
 @@ -10,7 +10,7 @@ set(FEXCORE_BASE_SRCS
@@ -63,6 +63,18 @@ index 61385d2..35809b6 100644
    list(APPEND FEXCORE_BASE_SRCS
      Utils/Allocator/64BitAllocator.cpp)
  endif()
+@@ -309,10 +309,10 @@ endif()
+ # Meta-library to link jemalloc libraries enabled in the build configuration.
+ # Only needed for targets that run emulation. For others, use JemallocDummy.
+ add_library(JemallocLibs STATIC Utils/AllocatorHooks.cpp)
++target_include_directories(JemallocLibs PRIVATE "${PROJECT_SOURCE_DIR}/include/")
+ if (ENABLE_FEX_ALLOCATOR)
+   target_compile_definitions(JemallocLibs PRIVATE ENABLE_FEX_ALLOCATOR=1)
+   target_link_libraries(JemallocLibs PUBLIC rpmalloc)
+-  target_include_directories(JemallocLibs PRIVATE "${PROJECT_SOURCE_DIR}/include/")
+ endif()
+ if (ENABLE_JEMALLOC_GLIBC_ALLOC)
+   set_source_files_properties(Interface/HLE/Thunks/Thunks.cpp
 diff --git a/FEXCore/Source/Common/JitSymbols.cpp b/FEXCore/Source/Common/JitSymbols.cpp
 index e10a1ce..0987918 100644
 --- a/FEXCore/Source/Common/JitSymbols.cpp
