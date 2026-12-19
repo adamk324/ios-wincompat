@@ -31,7 +31,7 @@ jobs:
         run: cmake --build build --parallel 3
 
       - name: Test
-        run: ctest --test-dir build --output-on-failure
+        run: ctest --test-dir build --output-on-failure -V
 
   host-tests-windows:
     name: Host tests (Windows)
@@ -47,7 +47,7 @@ jobs:
         run: cmake --build build --config Release --parallel 3
 
       - name: Test
-        run: ctest --test-dir build -C Release --output-on-failure
+        run: ctest --test-dir build -C Release --output-on-failure -V
 
   ios-device-build:
     name: iOS arm64 device build (unsigned)
