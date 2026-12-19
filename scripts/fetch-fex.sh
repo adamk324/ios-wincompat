@@ -27,6 +27,8 @@ SUBMODULES=(
   External/xxhash
   External/unordered_dense
   External/range-v3
+  External/vixl
+  External/Catch2
 )
 if ! git -C "${DEST}" submodule update --init --depth 1 "${SUBMODULES[@]}"; then
   echo "Shallow submodule fetch failed; retrying without --depth" >&2

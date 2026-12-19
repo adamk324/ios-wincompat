@@ -119,6 +119,37 @@ jobs:
           path: fex-artifacts/*
           if-no-files-found: error
 
+  fexcore-emitter-tests:
+    name: FEXCore emitter tests (macOS)
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Fetch pinned FEX and apply Darwin patch
+        run: bash scripts/fetch-fex.sh
+
+      - name: Configure FEXCore tests
+        run: >
+          cmake -S fex-src -B fex-build-tests
+          -DCMAKE_BUILD_TYPE=RelWithDebInfo
+          -DFEXCORE_ONLY=ON
+          -DBUILD_TESTING=ON
+          -DENABLE_X86_HOST_DEBUG=ON
+          -DENABLE_FEX_ALLOCATOR=OFF
+          -DENABLE_JEMALLOC_GLIBC_ALLOC=OFF
+          -DENABLE_CCACHE=OFF
+          -DENABLE_LTO=OFF
+          -DTUNE_ARCH=native
+          -DTUNE_CPU=none
+
+      - name: Build FEXCore tests
+        run: cmake --build fex-build-tests --parallel 3
+
+      - name: Run ARM64 emitter tests
+        run: ctest --test-dir fex-build-tests -R '\.Emitter$' --output-on-failure
+
   ios-device-build:
     name: iOS arm64 device build (unsigned)
     runs-on: macos-15-intel
