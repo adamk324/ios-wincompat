@@ -35,7 +35,11 @@ scoped timers.
 - **No physical iPhone was available.** Nothing in this log proves on-device
   behavior.
 - **No JIT entitlement was validated.** The iOS app only probes `MAP_JIT` and
-  reports failure with an errno when the entitlement is absent.
+  reports failure with an errno when JIT is not enabled.
+- **Owner-reported JIT path (not verified here):** StikDebug with LiveContainer
+  enables JIT for sideloaded apps on iOS 27.2.1 (reported 2026-12-19). No
+  physical device was available to independently confirm it. See
+  [10-jit-provisioning.md](10-jit-provisioning.md).
 - **ARM64 JIT code was compiled but not executed.** GitHub's ARM64 macOS
   runners are not available to this account, so host tests ran on x86_64
   macOS and Windows. The JIT test executed x86-64 code there. The iOS build

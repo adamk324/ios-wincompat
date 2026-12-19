@@ -87,3 +87,14 @@ translation layer.
 | iOS device build | macOS runner + Xcode | Code compiles and links for arm64 iOS | It runs or renders |
 | iOS simulator run | macOS runner (if added) | Basic launch logic in simulator | JIT entitlement, Metal parity, memory limits |
 | Physical device run | User's iPhone | JIT, Metal, memory, lifecycle, performance | - |
+
+## 7. Development JIT tooling (not runtime dependencies)
+
+| Tool | Repository / commit | License | Role | Notes |
+| --- | --- | --- | --- | --- |
+| StikDebug | `StikDebug/StikDebug` @ `a70698fb4d720c8dfcbe98b444e28ebfb8fe2b36` | AGPL-3.0 | On-device debugger/JIT enabler | iOS 17.4+; target app must have `get-task-allow`; pairing file and loopback VPN required. |
+| LiveContainer | `LiveContainer/LiveContainer` @ `8db91242de6e8aba139bbb97dcd897dc7ea6294b` | AGPL-3.0 | Hosts apps without installing them | Used as a separate development host, not linked into the runtime. |
+
+Owner-reported: StikDebug + LiveContainer enables JIT on iOS 27.2.1. Not
+independently validated by this project. See
+[10-jit-provisioning.md](10-jit-provisioning.md).
