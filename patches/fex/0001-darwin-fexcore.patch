@@ -281,10 +281,20 @@ index d9f899f..8e3b5fd 100644
  #include <FEXCore/Utils/LogManager.h>
  #include <FEXCore/Utils/Profiler.h>
 diff --git a/FEXCore/include/FEXCore/Utils/AllocatorHooks.h b/FEXCore/include/FEXCore/Utils/AllocatorHooks.h
-index c4cadf4..dc4a88b 100644
+index c4cadf4..5725f19 100644
 --- a/FEXCore/include/FEXCore/Utils/AllocatorHooks.h
 +++ b/FEXCore/include/FEXCore/Utils/AllocatorHooks.h
-@@ -125,7 +125,15 @@ inline void VirtualFree(void* Ptr, size_t Size) {
+@@ -6,7 +6,9 @@
+ 
+ #ifndef _WIN32
+ #include <stdlib.h>
++#if !defined(__APPLE__)
+ #include <malloc.h>
++#endif
+ #include <sys/mman.h>
+ #else
+ #define NTDDI_VERSION 0x0A000005
+@@ -125,7 +127,15 @@ inline void VirtualFree(void* Ptr, size_t Size) {
    FEXCore::Allocator::munmap(Ptr, Size);
  }
  inline void VirtualDontNeed(void* Ptr, size_t Size, bool Recommit = true) {
@@ -300,7 +310,7 @@ index c4cadf4..dc4a88b 100644
  }
  inline bool VirtualProtect(void* Ptr, size_t Size, ProtectOptions options) {
    int prot {PROT_NONE};
-@@ -143,7 +151,14 @@ inline bool VirtualProtect(void* Ptr, size_t Size, ProtectOptions options) {
+@@ -143,7 +153,14 @@ inline bool VirtualProtect(void* Ptr, size_t Size, ProtectOptions options) {
  }
  
  inline void VirtualTHPControl(const void* Ptr, size_t Size, THPControl Control) {
