@@ -16,7 +16,7 @@ concurrency:
 jobs:
   host-tests-macos:
     name: Host tests (macOS)
-    runs-on: macos-14
+    runs-on: macos-13
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -51,7 +51,7 @@ jobs:
 
   ios-device-build:
     name: iOS arm64 device build (unsigned)
-    runs-on: macos-14
+    runs-on: macos-13
     steps:
       - name: Checkout
         uses: actions/checkout@v4
