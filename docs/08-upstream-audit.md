@@ -4,7 +4,7 @@
 - Method: `git clone --depth 1` of upstream repositories into a temporary
   directory, then source inspection. Wine used a sparse checkout of the relevant
   directories (`dlls/ntdll`, `dlls/win32u`, `dlls/winevulkan`,
-  `dlls/winemac.drv`, `server`, `libs`, `loader`, `include`, `tools/winebuild`).
+  `dlls/winemac.drv`, `server`, `loader`, `include`, `tools/winebuild`).
 - No existing iOS compatibility project was cloned or consulted.
 
 ## 1. Pinned revisions
@@ -200,7 +200,7 @@ git clone --depth 1 https://github.com/3Shain/dxmt.git
 git clone --depth 1 https://github.com/KhronosGroup/MoltenVK.git
 git clone --depth 1 --filter=blob:none --sparse https://github.com/wine-mirror/wine.git
 git -C wine sparse-checkout set dlls/ntdll dlls/win32u dlls/winevulkan \
-  dlls/winemac.drv server libs loader include tools/winebuild
+  dlls/winemac.drv server loader include tools/winebuild
 git -C FEX rev-parse HEAD
 git -C wine rev-parse HEAD
 git -C dxmt rev-parse HEAD

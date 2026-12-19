@@ -1,0 +1,28 @@
+name: Dependency pins
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - deps/**
+      - .github/workflows/deps.yml
+  pull_request:
+    paths:
+      - deps/**
+      - .github/workflows/deps.yml
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify pinned upstream commits
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Verify manifest
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 deps/verify_manifest.py

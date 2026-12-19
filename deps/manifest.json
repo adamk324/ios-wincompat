@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "updated": "2026-12-19",
+  "policy": "Upstream sources are fetched at the pinned commit; nothing is vendored into this repository. License texts are shipped with any binary distribution.",
+  "components": [
+    {
+      "name": "FEX",
+      "github": "FEX-Emu/FEX",
+      "url": "https://github.com/FEX-Emu/FEX.git",
+      "commit": "9e48af430ede0a47ed31fad0d76e1aebe8e1549e",
+      "license": "MIT",
+      "role": "x86-64 to ARM64 CPU translation",
+      "integration": "FEXCore embedded as a library; Linux userspace layer excluded"
+    },
+    {
+      "name": "Wine",
+      "github": "wine-mirror/wine",
+      "url": "https://github.com/wine-mirror/wine.git",
+      "commit": "c8cb72863a2413b76c292ed9f2bd79cfcd1ecb32",
+      "license": "LGPL-2.1-or-later",
+      "role": "Win32/Win64 API compatibility",
+      "integration": "ARM64 native unix side; x86-64 PE side under FEX; single-process MVP"
+    },
+    {
+      "name": "DXMT",
+      "github": "3Shain/dxmt",
+      "url": "https://github.com/3Shain/dxmt.git",
+      "commit": "f9bff574266e135291e00099de2268738b1f72ce",
+      "license": "LGPL-2.1-or-later",
+      "role": "Direct3D 10/11 on Metal",
+      "integration": "PE side under FEX; native winemetal side on iOS"
+    },
+    {
+      "name": "MoltenVK",
+      "github": "KhronosGroup/MoltenVK",
+      "url": "https://github.com/KhronosGroup/MoltenVK.git",
+      "commit": "5189f8de86ec365860f63bf1da736815cfaea5cd",
+      "license": "Apache-2.0",
+      "role": "Vulkan on Metal",
+      "integration": "Native ARM64 dylib reached through Wine winevulkan"
+    }
+  ]
+}

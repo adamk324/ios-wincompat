@@ -64,7 +64,7 @@ component is vendored or built in CI.
 | D3D12 | DXMT d3d12 (upstream WIP) | winemetal | not claimed | Direct | Out of scope |
 | Vulkan | `vulkan-1.dll` (winevulkan) | winevulkan unixlib | MoltenVK | Direct | Planned |
 | OpenGL | Wine's opengl32 | macOS OpenGL | iOS has no desktop OpenGL (OpenGL ES is deprecated and not a drop-in for Wine's opengl32) | - | Not supported on iOS |
-| DirectDraw/D3D8/9 | Wine ddraw/d3d8/d3d9 | OpenGL | - | - | Not supported (no OpenGL on iOS) |
+| DirectDraw/D3D8/9 | Wine ddraw/d3d8/d3d9 | OpenGL | - | - | Not supported (no desktop OpenGL on iOS) |
 
 Note: iOS has no OpenGL. Any Windows application that requires OpenGL or
 Direct3D 8/9 cannot be supported by this runtime without a new Metal-based
