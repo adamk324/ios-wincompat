@@ -183,10 +183,20 @@ index eee5023..01d2560 100644
    // It's equivalent to systemd's `MemoryDenyWriteExecute` but implemented entirely in the kernel.
    //
 diff --git a/FEXCore/Source/Utils/Allocator.cpp b/FEXCore/Source/Utils/Allocator.cpp
-index e2372b3..a296d7d 100644
+index e2372b3..fea2dc4 100644
 --- a/FEXCore/Source/Utils/Allocator.cpp
 +++ b/FEXCore/Source/Utils/Allocator.cpp
-@@ -36,6 +36,60 @@ std::pmr::memory_resource* get_default_resource() {
+@@ -24,7 +24,9 @@
+ #ifndef _WIN32
+ #include <sys/mman.h>
+ #include <sys/resource.h>
++#if !defined(__APPLE__)
+ #include <sys/user.h>
++#endif
+ #include <unistd.h>
+ #endif
+ 
+@@ -36,6 +38,60 @@ std::pmr::memory_resource* get_default_resource() {
  } // namespace fextl::pmr
  
  namespace FEXCore::Allocator {
@@ -247,7 +257,7 @@ index e2372b3..a296d7d 100644
  #ifndef _WIN32
  MMAP_Hook mmap {::mmap};
  MUNMAP_Hook munmap {::munmap};
-@@ -416,5 +470,6 @@ void SetupHooks(size_t PageSize, HookPtrs Ptrs) {
+@@ -416,5 +472,6 @@ void SetupHooks(size_t PageSize, HookPtrs Ptrs) {
    SetupAllocatorHooks(VirtualName);
  }
  
