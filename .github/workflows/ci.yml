@@ -145,8 +145,12 @@ jobs:
           -DTUNE_ARCH=native
           -DTUNE_CPU=none
 
-      - name: Build FEXCore tests
-        run: cmake --build fex-build-tests --parallel 3
+      - name: Build FEXCore emitter tests
+        run: >
+          cmake --build fex-build-tests --parallel 3 --target
+          Emitter_ALU_Tests Emitter_ASIMD_Tests Emitter_Branch_Tests
+          Emitter_Loadstore_Tests Emitter_Scalar_Tests Emitter_SVE_Tests
+          Emitter_System_Tests
 
       - name: Run ARM64 emitter tests
         run: ctest --test-dir fex-build-tests -R '\.Emitter$' --output-on-failure
