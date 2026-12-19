@@ -152,6 +152,14 @@ jobs:
           Emitter_Loadstore_Tests Emitter_Scalar_Tests Emitter_SVE_Tests
           Emitter_System_Tests
 
+      - name: Diagnose first emitter crash
+        continue-on-error: true
+        run: |
+          lldb --batch \
+            -o 'run "Emitter: ALU: AddSub - shifted register"' \
+            -o 'bt all' \
+            -- ./fex-build-tests/EmitterTests/Emitter_ALU_Tests 2>&1 | tail -n 100
+
       - name: Run ARM64 emitter tests
         run: ctest --test-dir fex-build-tests -R '\.Emitter$' --output-on-failure
 
