@@ -27,8 +27,10 @@ struct JitCapability {
 JitCapability QueryJitCapability() noexcept;
 
 /// Makes the current thread's JIT memory writable for its lifetime.
-/// On Apple Silicon this toggles pthread_jit_write_protect_np; nesting is
-/// supported. On other platforms it is a no-op.
+/// On Apple Silicon macOS this toggles pthread_jit_write_protect_np; nesting
+/// is supported. The iOS SDK does not expose that toggle, so on iOS this is a
+/// no-op and writes go directly to the MAP_JIT mapping (which requires the
+/// JIT entitlement). On other platforms it is also a no-op.
 class JitWriteScope {
 public:
   JitWriteScope() noexcept;

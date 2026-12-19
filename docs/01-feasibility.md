@@ -109,7 +109,7 @@ entire Windows environment.
 
 | # | Constraint | Evidence | Impact | Mitigation | Residual risk |
 | --- | --- | --- | --- | --- | --- |
-| B1 | iOS forbids writable-executable pages without JIT authorization | Apple platform security; FEX requires JIT | Blocks all CPU emulation | Development signing with Apple-granted JIT entitlement; `MAP_JIT`; `pthread_jit_write_protect_np` | High. Without entitlement the runtime cannot run. App Store distribution is effectively excluded. |
+| B1 | iOS forbids writable-executable pages without JIT authorization | Apple platform security; FEX requires JIT | Blocks all CPU emulation | Development signing with Apple-granted JIT entitlement and `MAP_JIT`. The iOS SDK does not expose `pthread_jit_write_protect_np` (macOS-only), so entitled mappings are written directly. | High. Without entitlement the runtime cannot run. App Store distribution is effectively excluded. |
 | B2 | iOS apps cannot `fork`/`exec` | Wine `spawn_process`, `exec_wineserver` | Blocks Wine's normal process and server model | In-process `wineserver` thread; single Windows process; fail cleanly on child-process creation | High. Some installers and launchers will not work. |
 | B3 | iOS sandbox and code-signing rules | Apple platform rules | Blocks arbitrary binaries, unsigned dylibs, unrestricted filesystem | Ship all modules signed inside the app bundle; app-container drive mapping; no `Z:\` root | Medium |
 | B4 | iOS memory limits and jetsam | Apple platform behavior | Large games may be killed; FEX + Wine + caches consume memory | Bounded caches, lazy loading, `MADV_FREE`/decommit, memory telemetry | Medium-High |

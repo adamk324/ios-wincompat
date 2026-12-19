@@ -19,6 +19,7 @@
 #endif
 
 #if defined(__APPLE__)
+#include <TargetConditionals.h>
 #include <libkern/OSCacheControl.h>
 #include <pthread.h>
 #endif
@@ -73,7 +74,10 @@ int ToPosixProtection(MemoryAccess access) noexcept {
 }
 #endif
 
-#if defined(__APPLE__) && (defined(__aarch64__) || defined(_M_ARM64))
+// The JIT write-protect toggle is a macOS-only API. The iOS SDK marks it
+// unavailable; on iOS an entitled MAP_JIT mapping is written directly.
+#if defined(__APPLE__) && (defined(__aarch64__) || defined(_M_ARM64)) &&      \
+    TARGET_OS_OSX
 thread_local int g_jit_write_scope_depth = 0;
 
 bool JitWriteProtectSupported() noexcept {
@@ -99,7 +103,7 @@ JitCapability QueryJitCapability() noexcept {
     result.last_error = errno;
   }
 
-#if defined(__aarch64__) || defined(_M_ARM64)
+#if (defined(__aarch64__) || defined(_M_ARM64)) && TARGET_OS_OSX
   result.write_protect_toggle_supported = JitWriteProtectSupported();
 #endif
 #else
@@ -112,7 +116,8 @@ JitCapability QueryJitCapability() noexcept {
 }
 
 JitWriteScope::JitWriteScope() noexcept {
-#if defined(__APPLE__) && (defined(__aarch64__) || defined(_M_ARM64))
+#if defined(__APPLE__) && (defined(__aarch64__) || defined(_M_ARM64)) &&      \
+    TARGET_OS_OSX
   if (JitWriteProtectSupported()) {
     if (g_jit_write_scope_depth++ == 0) {
       ::pthread_jit_write_protect_np(0);
@@ -122,7 +127,8 @@ JitWriteScope::JitWriteScope() noexcept {
 }
 
 JitWriteScope::~JitWriteScope() {
-#if defined(__APPLE__) && (defined(__aarch64__) || defined(_M_ARM64))
+#if defined(__APPLE__) && (defined(__aarch64__) || defined(_M_ARM64)) &&      \
+    TARGET_OS_OSX
   if (JitWriteProtectSupported()) {
     if (--g_jit_write_scope_depth == 0) {
       ::pthread_jit_write_protect_np(1);

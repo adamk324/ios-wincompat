@@ -26,7 +26,7 @@ The Linux syscall layer is replaced by Wine's WoW64 service dispatch.
 | Seam | Current upstream location | Current behavior | Required Darwin behavior |
 | --- | --- | --- | --- |
 | Executable memory allocation | `FEXCore/include/FEXCore/Utils/AllocatorHooks.h` | `VirtualAlloc` on Windows, `mmap` on POSIX | `mmap` with `MAP_JIT` on Darwin when JIT is required; probe entitlement at startup. |
-| Protection changes | same | `VirtualProtect` / `mprotect` | `mprotect` plus JIT write-protect toggling; never leave W+X outside a write scope. |
+| Protection changes | same | `VirtualProtect` / `mprotect` | `mprotect`; on macOS arm64 also toggle the JIT write scope. The iOS SDK does not expose the toggle, so entitled `MAP_JIT` mappings are written directly. |
 | Code writes | FEX JIT emit paths | Plain stores into code buffer | Wrap in a per-thread JIT write scope; `sys_icache_invalidate` before execution. |
 | Fault delivery | `FEXCore/include/FEXCore/Core/SignalDelegator.h` (interface) | Host implements it | Darwin `sigaction` glue; translate `ucontext_t`; chain to Wine handlers. |
 | Guest system calls | `FEXCore/include/FEXCore/HLE/SyscallHandler.h` (interface) | Linux or Windows implementations | Wine WoW64: forward to `Wow64SystemServiceEx` / `__wine_unix_call_dispatcher`. |
@@ -52,10 +52,13 @@ non-JIT guest memory
 ### 4.2 Write protocol
 
 1. Acquire the per-code-buffer JIT lock (FEX already serializes writes).
-2. Enter the JIT write scope (`pthread_jit_write_protect_np(0)` on Apple).
+2. Enter the JIT write scope. On Apple Silicon macOS this calls
+   `pthread_jit_write_protect_np(0)`; on iOS the SDK does not expose that API,
+   so the scope is a no-op and the entitled `MAP_JIT` mapping is written
+   directly.
 3. Emit instructions.
 4. Invalidate the instruction cache for the written range.
-5. Leave the scope (`pthread_jit_write_protect_np(1)`).
+5. Leave the scope (restore the previous write-protect state on macOS).
 6. Publish the block through FEX's atomic lookup.
 
 No guest thread may execute a block before step 6.

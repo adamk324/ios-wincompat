@@ -32,7 +32,7 @@ component is vendored or built in CI.
 | --- | --- | --- | --- | --- |
 | `mmap` / `mprotect` | Yes | Yes | FEX, Wine | Works, but executable mappings need JIT authorization. |
 | `MAP_JIT` | Yes | Entitlement-gated | FEX code cache, Wine PE mapping | Must be probed at startup; no silent fallback. |
-| `pthread_jit_write_protect_np` | Yes (Apple Silicon) | Entitlement-gated | FEX JIT writes | Wrap all code emission; invalidate icache after writes. |
+| `pthread_jit_write_protect_np` | Yes (Apple Silicon) | **Unavailable in the iOS SDK** (macOS-only; the `..._supported_np` probe requires iOS 17.4+) | FEX JIT writes | On iOS, write directly to the entitled `MAP_JIT` mapping; invalidate icache after writes; validate on device. |
 | `mach_vm_map` / `mach_vm_region` | Yes | Yes | Wine virtual memory | Keep; no change expected. |
 | `fork` / `execve` / `posix_spawn` | Yes | Not allowed for app binaries | Wine process creation, wineserver | Must be removed from runtime path. |
 | `dlopen` of bundled dylibs | Yes | Yes, if signed with app | Wine unixlibs, MoltenVK | All dylibs must be embedded and signed. |
