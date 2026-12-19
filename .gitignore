@@ -3,3 +3,6 @@ artifacts/
 xcuserdata/
 *.xcuserstate
 .DS_Store
+fex-src/
+fex-build-*/
+fex-artifacts/

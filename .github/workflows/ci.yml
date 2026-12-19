@@ -49,6 +49,70 @@ jobs:
       - name: Test
         run: ctest --test-dir build -C Release --output-on-failure -V
 
+  fexcore-darwin:
+    name: FEXCore Darwin build
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Fetch pinned FEX and apply Darwin patch
+        run: bash scripts/fetch-fex.sh
+
+      - name: Configure FEXCore (macOS host)
+        run: >
+          cmake -S fex-src -B fex-build-host
+          -DCMAKE_BUILD_TYPE=RelWithDebInfo
+          -DFEXCORE_ONLY=ON
+          -DBUILD_TESTING=OFF
+          -DENABLE_FEX_ALLOCATOR=OFF
+          -DENABLE_JEMALLOC_GLIBC_ALLOC=OFF
+          -DENABLE_CCACHE=OFF
+          -DENABLE_LTO=OFF
+          -DTUNE_ARCH=generic
+          -DTUNE_CPU=none
+
+      - name: Build FEXCore (macOS host)
+        run: cmake --build fex-build-host --target FEXCore --parallel 3
+
+      - name: Configure FEXCore (iOS arm64)
+        run: >
+          cmake -S fex-src -B fex-build-ios -G Xcode
+          -DCMAKE_SYSTEM_NAME=iOS
+          -DCMAKE_OSX_ARCHITECTURES=arm64
+          -DCMAKE_OSX_DEPLOYMENT_TARGET=17.0
+          -DFEXCORE_ONLY=ON
+          -DBUILD_TESTING=OFF
+          -DENABLE_FEX_ALLOCATOR=OFF
+          -DENABLE_JEMALLOC_GLIBC_ALLOC=OFF
+          -DENABLE_CCACHE=OFF
+          -DENABLE_LTO=OFF
+          -DTUNE_ARCH=generic
+          -DTUNE_CPU=none
+
+      - name: Build FEXCore (iOS arm64)
+        run: cmake --build fex-build-ios --config Release --target FEXCore -- -quiet
+
+      - name: Package FEXCore libraries
+        run: |
+          mkdir -p fex-artifacts
+          host_lib=$(find fex-build-host -name 'libFEXCore.a' | head -n 1)
+          ios_lib=$(find fex-build-ios -name 'libFEXCore.a' | head -n 1)
+          test -n "$host_lib"
+          test -n "$ios_lib"
+          cp "$host_lib" fex-artifacts/libFEXCore-macos-x86_64.a
+          cp "$ios_lib" fex-artifacts/libFEXCore-ios-arm64.a
+          lipo -info fex-artifacts/libFEXCore-macos-x86_64.a
+          lipo -info fex-artifacts/libFEXCore-ios-arm64.a
+
+      - name: Upload FEXCore libraries
+        uses: actions/upload-artifact@v4
+        with:
+          name: FEXCore-darwin-libraries
+          path: fex-artifacts/*
+          if-no-files-found: error
+
   ios-device-build:
     name: iOS arm64 device build (unsigned)
     runs-on: macos-15-intel

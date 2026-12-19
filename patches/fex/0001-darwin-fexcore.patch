@@ -1,0 +1,575 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 138d7ff..b64e8ef 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -36,6 +36,7 @@ option(ENABLE_LIBCXX "Use LLVM's libc++ instead of the GNU libstdc++" FALSE)
+ option(ENABLE_CCACHE "Enable ccache for build caching" TRUE)
+ 
+ option(ENABLE_VIXL_SIMULATOR "Use the VIXL simulator for emulation (only useful for CI testing)" FALSE)
++option(FEXCORE_ONLY "Build only FEXCore and its required dependencies" FALSE)
+ option(ENABLE_VIXL_DISASSEMBLER "Enable debug disassembler output with VIXL" FALSE)
+ option(ENABLE_ZYDIS "Enable x86/x86-64 guest disassembler output with Zydis" FALSE)
+ 
+@@ -90,9 +91,9 @@ if (NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
+   message(FATAL_ERROR "Unsupported pointer size ${CMAKE_SIZEOF_VOID_P}."
+     " FEX only supports 64-bit (8-byte pointer) systems."
+     " If you believe this is in error, file an issue.")
+-elseif (NOT (WIN32 OR CMAKE_SYSTEM_NAME STREQUAL "Linux"))
++elseif (NOT (WIN32 OR CMAKE_SYSTEM_NAME STREQUAL "Linux" OR (APPLE AND FEXCORE_ONLY)))
+   message(FATAL_ERROR "Unsupported system type ${CMAKE_SYSTEM_NAME}."
+-    " FEX only supports Linux and Windows."
++    " FEX only supports Linux and Windows, plus FEXCore-only builds on Darwin."
+     " If you believe this is in error, file an issue.")
+ endif()
+ 
+@@ -116,7 +117,13 @@ else ()
+ endif()
+ 
+ ## Architecture Handling ##
+-string(TOLOWER ${CMAKE_SYSTEM_PROCESSOR} processor)
++# On Apple platforms CMAKE_SYSTEM_PROCESSOR reflects the build machine, not
++# necessarily the target slice. Prefer the requested architecture list.
++if (APPLE AND CMAKE_OSX_ARCHITECTURES)
++  string(TOLOWER "${CMAKE_OSX_ARCHITECTURES}" processor)
++else()
++  string(TOLOWER ${CMAKE_SYSTEM_PROCESSOR} processor)
++endif()
+ if (processor MATCHES "x86|amd64")
+   option(ENABLE_X86_HOST_DEBUG "Enables compiling on x86_64 host" FALSE)
+   if (NOT ENABLE_X86_HOST_DEBUG)
+@@ -711,6 +718,12 @@ add_subdirectory(FEXHeaderUtils/)
+ add_subdirectory(CodeEmitter/)
+ add_subdirectory(FEXCore/)
+ 
++if (FEXCORE_ONLY)
++  # The Darwin host layer consumes FEXCore as a library. FEX's Linux/Windows
++  # frontends, syscall emulation, and tools are not part of this build.
++  return()
++endif()
++
+ if (ARCHITECTURE_arm64 AND NOT MINGW AND NOT BUILD_STEAM_SUPPORT)
+   # Binfmt_misc files must be installed prior to Source/ installs
+   add_subdirectory(Data/binfmts/)
+diff --git a/FEXCore/Source/CMakeLists.txt b/FEXCore/Source/CMakeLists.txt
+index 61385d2..35809b6 100644
+--- a/FEXCore/Source/CMakeLists.txt
++++ b/FEXCore/Source/CMakeLists.txt
+@@ -10,7 +10,7 @@ set(FEXCORE_BASE_SRCS
+   Utils/SpinWaitLock.cpp
+   Utils/WildcardMatcher.cpp)
+ 
+-if (NOT MINGW)
++if (NOT MINGW AND NOT APPLE)
+   list(APPEND FEXCORE_BASE_SRCS
+     Utils/Allocator/64BitAllocator.cpp)
+ endif()
+diff --git a/FEXCore/Source/Common/JitSymbols.cpp b/FEXCore/Source/Common/JitSymbols.cpp
+index e10a1ce..0987918 100644
+--- a/FEXCore/Source/Common/JitSymbols.cpp
++++ b/FEXCore/Source/Common/JitSymbols.cpp
+@@ -3,6 +3,7 @@
+ 
+ #include "Common/JitSymbols.h"
+ 
++#include <cstdlib>
+ #include <fcntl.h>
+ #include <unistd.h>
+ 
+@@ -17,7 +18,13 @@ JITSymbols::~JITSymbols() {
+ 
+ void JITSymbols::InitFile(uint32_t ProcessPID) {
+   // We can't use FILE here since we must be robust against forking processes closing our FD from under us.
++#if defined(__APPLE__)
++  // iOS applications cannot write to /tmp; TMPDIR points into the sandbox.
++  const char* TmpDir = getenv("TMPDIR");
++  const auto PerfMap = fextl::fmt::format("{}/perf-{}.map", TmpDir ? TmpDir : "/tmp", ProcessPID);
++#else
+   const auto PerfMap = fextl::fmt::format("/tmp/perf-{}.map", ProcessPID);
++#endif
+   fd = open(PerfMap.c_str(), O_CREAT | O_TRUNC | O_WRONLY | O_APPEND, 0644);
+ }
+ 
+diff --git a/FEXCore/Source/Interface/Core/JIT/MiscOps.cpp b/FEXCore/Source/Interface/Core/JIT/MiscOps.cpp
+index d15ef9a..22e9c89 100644
+--- a/FEXCore/Source/Interface/Core/JIT/MiscOps.cpp
++++ b/FEXCore/Source/Interface/Core/JIT/MiscOps.cpp
+@@ -5,7 +5,7 @@ tags: backend|arm64
+ $end_info$
+ */
+ 
+-#ifndef _WIN32
++#if defined(__linux__)
+ #include <syscall.h>
+ #endif
+ 
+@@ -224,7 +224,13 @@ DEF_OP(ProcessorID) {
+     mrs(GetReg(Node), ARMEmitter::SystemRegister::TPIDRRO_EL0);
+     return;
+   }
+-#ifdef _WIN32
++#if defined(__APPLE__)
++  else {
++    // Darwin exposes neither a CPU-index register nor the Linux getcpu
++    // syscall to the guest. Report CPU 0 / NUMA node 0.
++    mov(ARMEmitter::Size::i64Bit, GetReg(Node), ARMEmitter::Reg::zr);
++  }
++#elif defined(_WIN32)
+   else {
+     // If on Windows and TPIDRRO isn't supported (like in wine), then this is a programming error.
+     ERROR_AND_DIE_FMT("Unsupported");
+diff --git a/FEXCore/Source/Interface/Core/SharedCodeBufferManager.cpp b/FEXCore/Source/Interface/Core/SharedCodeBufferManager.cpp
+index eee5023..01d2560 100644
+--- a/FEXCore/Source/Interface/Core/SharedCodeBufferManager.cpp
++++ b/FEXCore/Source/Interface/Core/SharedCodeBufferManager.cpp
+@@ -57,7 +57,7 @@ SharedCodeBufferManager::SharedCodeBufferManager() {
+ }
+ 
+ fextl::shared_ptr<CodeBuffer> SharedCodeBufferManager::AllocateNew(size_t Size) {
+-#ifndef _WIN32
++#if defined(__linux__)
+   // MDWE (Memory-Deny-Write-Execute) is a new Linux 6.3 feature.
+   // It's equivalent to systemd's `MemoryDenyWriteExecute` but implemented entirely in the kernel.
+   //
+diff --git a/FEXCore/Source/Utils/Allocator.cpp b/FEXCore/Source/Utils/Allocator.cpp
+index e2372b3..a296d7d 100644
+--- a/FEXCore/Source/Utils/Allocator.cpp
++++ b/FEXCore/Source/Utils/Allocator.cpp
+@@ -36,6 +36,60 @@ std::pmr::memory_resource* get_default_resource() {
+ } // namespace fextl::pmr
+ 
+ namespace FEXCore::Allocator {
++#if defined(__APPLE__)
++// Darwin host integration.
++//
++// FEX's 64-bit address-space allocator is built on Linux mmap semantics and
++// /proc parsing. Until a Mach VM implementation exists, Darwin uses the host
++// mmap directly. Executable memory is still gated by MAP_JIT at the caller.
++MMAP_Hook mmap {::mmap};
++MUNMAP_Hook munmap {::munmap};
++
++void VirtualName(const char*, void*, size_t) {}
++
++void SetupHooks(size_t PageSize) {
++  (void)PageSize;
++  FEXCore::Allocator::mmap = ::mmap;
++  FEXCore::Allocator::munmap = ::munmap;
++}
++
++void ClearHooks() {
++  FEXCore::Allocator::mmap = ::mmap;
++  FEXCore::Allocator::munmap = ::munmap;
++}
++
++size_t GetHostVABits() {
++  // 64-bit Darwin provides at least 48-bit user virtual addresses.
++  return 48;
++}
++
++fextl::vector<MemoryRegion> CollectMemoryGaps(uintptr_t, uintptr_t, int) {
++  return {};
++}
++
++fextl::vector<MemoryRegion> StealMemoryRegion(uintptr_t, uintptr_t) {
++  return {};
++}
++
++fextl::vector<MemoryRegion> Setup48BitAllocatorIfExists(size_t) {
++  return {};
++}
++
++void ReclaimMemoryRegion(const fextl::vector<MemoryRegion>&) {}
++
++void RegisterTLSData(FEXCore::Core::InternalThreadState*) {}
++
++void UninstallTLSData(FEXCore::Core::InternalThreadState*) {}
++
++bool TryGrowMainThreadStack(uintptr_t) {
++  return false;
++}
++
++void LockBeforeFork(FEXCore::Core::InternalThreadState*) {}
++
++void UnlockAfterFork(FEXCore::Core::InternalThreadState*, bool) {}
++
++#else
+ #ifndef _WIN32
+ MMAP_Hook mmap {::mmap};
+ MUNMAP_Hook munmap {::munmap};
+@@ -416,5 +470,6 @@ void SetupHooks(size_t PageSize, HookPtrs Ptrs) {
+   SetupAllocatorHooks(VirtualName);
+ }
+ 
++#endif
+ #endif
+ } // namespace FEXCore::Allocator
+diff --git a/FEXCore/Source/Utils/FileUtils.cpp b/FEXCore/Source/Utils/FileUtils.cpp
+index d3e62ca..92633b9 100644
+--- a/FEXCore/Source/Utils/FileUtils.cpp
++++ b/FEXCore/Source/Utils/FileUtils.cpp
+@@ -8,7 +8,12 @@
+ #ifndef _WIN32
+ #include <dirent.h>
+ #include <fcntl.h>
++#include <sys/stat.h>
+ #include <unistd.h>
++#if defined(__APPLE__)
++#include <filesystem>
++#include <system_error>
++#endif
+ #else
+ #include <windows.h>
+ #include <winnt.h>
+@@ -24,7 +29,41 @@ extern "C" NTSTATUS RtlUnicodeToUTF8N(OUT PCHAR UTF8StringDestination, IN ULONG
+ #endif
+ 
+ namespace FEXCore::FileUtils {
+-#ifndef _WIN32
++#if defined(__APPLE__)
++FEX_DEFAULT_VISIBILITY bool RecursiveRemoveDirectory(const fextl::string& Directory) {
++  std::error_code Error;
++  std::filesystem::remove_all(Directory.c_str(), Error);
++  return !Error;
++}
++
++FEX_DEFAULT_VISIBILITY void WalkDirectory(std::string_view Directory,
++                                          fextl::move_only_function<void(std::string_view name, bool is_dir, const void* user_data)> Callback,
++                                          const void* user_data) {
++  DIR* Dir = ::opendir(fextl::string(Directory).c_str());
++  if (!Dir) {
++    return;
++  }
++
++  while (auto* Entry = ::readdir(Dir)) {
++    std::string_view Name = Entry->d_name;
++    if (Name == "." || Name == "..") {
++      continue;
++    }
++
++    bool IsDir = Entry->d_type == DT_DIR;
++    if (Entry->d_type == DT_UNKNOWN) {
++      struct stat Stat {};
++      if (::fstatat(::dirfd(Dir), Entry->d_name, &Stat, 0) == 0) {
++        IsDir = S_ISDIR(Stat.st_mode);
++      }
++    }
++
++    Callback(Name, IsDir, user_data);
++  }
++
++  ::closedir(Dir);
++}
++#elif !defined(_WIN32)
+ static inline bool unlinkat(int fd, const char* path, bool dir) {
+   if (::unlinkat(fd, path, dir ? AT_REMOVEDIR : 0) == -1) {
+     return errno == ENOENT;
+diff --git a/FEXCore/Source/Utils/Profiler.cpp b/FEXCore/Source/Utils/Profiler.cpp
+index d9f899f..8e3b5fd 100644
+--- a/FEXCore/Source/Utils/Profiler.cpp
++++ b/FEXCore/Source/Utils/Profiler.cpp
+@@ -2,10 +2,12 @@
+ #include <cstdint>
+ #include <fcntl.h>
+ #ifndef _WIN32
+-#include <linux/magic.h>
+ #include <sys/stat.h>
++#if defined(__linux__)
++#include <linux/magic.h>
+ #include <sys/vfs.h>
+ #endif
++#endif
+ 
+ #include <FEXCore/Utils/LogManager.h>
+ #include <FEXCore/Utils/Profiler.h>
+diff --git a/FEXCore/include/FEXCore/Utils/AllocatorHooks.h b/FEXCore/include/FEXCore/Utils/AllocatorHooks.h
+index c4cadf4..dc4a88b 100644
+--- a/FEXCore/include/FEXCore/Utils/AllocatorHooks.h
++++ b/FEXCore/include/FEXCore/Utils/AllocatorHooks.h
+@@ -125,7 +125,15 @@ inline void VirtualFree(void* Ptr, size_t Size) {
+   FEXCore::Allocator::munmap(Ptr, Size);
+ }
+ inline void VirtualDontNeed(void* Ptr, size_t Size, bool Recommit = true) {
++#if defined(MADV_DONTNEED)
+   ::madvise(reinterpret_cast<void*>(Ptr), Size, MADV_DONTNEED);
++#elif defined(MADV_FREE)
++  ::madvise(reinterpret_cast<void*>(Ptr), Size, MADV_FREE);
++#else
++  (void)Ptr;
++  (void)Size;
++  (void)Recommit;
++#endif
+ }
+ inline bool VirtualProtect(void* Ptr, size_t Size, ProtectOptions options) {
+   int prot {PROT_NONE};
+@@ -143,7 +151,14 @@ inline bool VirtualProtect(void* Ptr, size_t Size, ProtectOptions options) {
+ }
+ 
+ inline void VirtualTHPControl(const void* Ptr, size_t Size, THPControl Control) {
++#if defined(MADV_HUGEPAGE) && defined(MADV_NOHUGEPAGE)
+   ::madvise(const_cast<void*>(Ptr), Size, Control == THPControl::Enable ? MADV_HUGEPAGE : MADV_NOHUGEPAGE);
++#else
++  // Darwin has no transparent huge-page advise interface.
++  (void)Ptr;
++  (void)Size;
++  (void)Control;
++#endif
+ }
+ 
+ #endif
+diff --git a/FEXCore/include/FEXCore/Utils/PrctlUtils.h b/FEXCore/include/FEXCore/Utils/PrctlUtils.h
+index a819e1a..effb566 100644
+--- a/FEXCore/include/FEXCore/Utils/PrctlUtils.h
++++ b/FEXCore/include/FEXCore/Utils/PrctlUtils.h
+@@ -3,7 +3,9 @@
+ 
+ #ifndef _WIN32
+ 
++#if defined(__linux__)
+ #include <sys/prctl.h>
++#endif
+ 
+ #ifndef PR_SET_VMA
+ #define PR_SET_VMA 0x53564d41
+diff --git a/FEXCore/include/FEXCore/Utils/SignalScopeGuards.h b/FEXCore/include/FEXCore/Utils/SignalScopeGuards.h
+index df3372b..03af378 100644
+--- a/FEXCore/include/FEXCore/Utils/SignalScopeGuards.h
++++ b/FEXCore/include/FEXCore/Utils/SignalScopeGuards.h
+@@ -5,12 +5,17 @@
+ 
+ #include <atomic>
+ #include <cstdint>
++#include <cstring>
+ #include <mutex>
+ #include <optional>
+ #include <signal.h>
+ #ifndef _WIN32
++#if defined(__APPLE__)
++#include <pthread.h>
++#else
+ #include <sys/syscall.h>
+ #endif
++#endif
+ #include <unistd.h>
+ #include <variant>
+ 
+@@ -158,7 +163,17 @@ public:
+   explicit ScopedSignalMasker(uint64_t Mask)
+     : OriginalMask(0) {
+     // Mask all signals, storing the original incoming mask
++#if defined(__APPLE__)
++    sigset_t Set {};
++    sigset_t Old {};
++    std::memcpy(&Set, &Mask, sizeof(Set) < sizeof(Mask) ? sizeof(Set) : sizeof(Mask));
++    ::pthread_sigmask(SIG_SETMASK, &Set, &Old);
++    uint64_t OldMask {};
++    std::memcpy(&OldMask, &Old, sizeof(Old));
++    OriginalMask = OldMask;
++#else
+     ::syscall(SYS_rt_sigprocmask, SIG_SETMASK, &Mask, &*OriginalMask, sizeof(*OriginalMask));
++#endif
+   }
+ 
+   // Move-only type
+@@ -171,7 +186,13 @@ public:
+ 
+   ~ScopedSignalMasker() {
+     if (OriginalMask) {
++#if defined(__APPLE__)
++      sigset_t Set {};
++      std::memcpy(&Set, &*OriginalMask, sizeof(Set) < sizeof(*OriginalMask) ? sizeof(Set) : sizeof(*OriginalMask));
++      ::pthread_sigmask(SIG_SETMASK, &Set, nullptr);
++#else
+       ::syscall(SYS_rt_sigprocmask, SIG_SETMASK, &OriginalMask, nullptr, sizeof(*OriginalMask));
++#endif
+     }
+   }
+ private:
+diff --git a/FEXCore/include/FEXCore/Utils/WritePriorityMutex.h b/FEXCore/include/FEXCore/Utils/WritePriorityMutex.h
+index bf1bd2b..0b74329 100644
+--- a/FEXCore/include/FEXCore/Utils/WritePriorityMutex.h
++++ b/FEXCore/include/FEXCore/Utils/WritePriorityMutex.h
+@@ -4,7 +4,9 @@
+ #include <cstdint>
+ #include <limits.h>
+ 
+-#if !defined(_WIN32)
++#if defined(__APPLE__)
++#include <unistd.h>
++#elif !defined(_WIN32)
+ #include <linux/futex.h> /* Definition of FUTEX_* constants */
+ #include <sys/syscall.h> /* Definition of SYS_* constants */
+ #include <unistd.h>
+@@ -271,7 +273,27 @@ public:
+ 
+ private:
+ 
+-#if !defined(_WIN32)
++#if defined(__APPLE__)
++  // Darwin has no futex. Use C++20 address-based waits on the same state word.
++  // Wake-all is deliberate: the bitset-selective futex wakeups are unavailable,
++  // so waking everyone preserves the hand-off correctness at some cost under
++  // contention. Waiters re-check the state machine and sleep again if needed.
++  void FutexWaitForWriteAvailable(uint32_t Expected) {
++    std::atomic_ref<uint32_t>(Futex).wait(Expected);
++  }
++
++  void FutexWaitForReadAvailable(uint32_t Expected) {
++    std::atomic_ref<uint32_t>(Futex).wait(Expected);
++  }
++
++  void FutexWakeWriter() {
++    std::atomic_ref<uint32_t>(Futex).notify_all();
++  }
++
++  void FutexWakeReaders() {
++    std::atomic_ref<uint32_t>(Futex).notify_all();
++  }
++#elif !defined(_WIN32)
+   void FutexWaitForWriteAvailable(uint32_t Expected) {
+     ::syscall(SYS_futex, &Futex, FUTEX_PRIVATE_FLAG | FUTEX_WAIT_BITSET, Expected, nullptr, nullptr, FUTEX_BITSET_WAIT_WRITERS);
+   }
+diff --git a/FEXHeaderUtils/FEXHeaderUtils/Filesystem.h b/FEXHeaderUtils/FEXHeaderUtils/Filesystem.h
+index b00cc58..324716e 100644
+--- a/FEXHeaderUtils/FEXHeaderUtils/Filesystem.h
++++ b/FEXHeaderUtils/FEXHeaderUtils/Filesystem.h
+@@ -10,8 +10,12 @@
+ #include <memory_resource>
+ #include <string_view>
+ #ifndef _WIN32
++#if defined(__APPLE__)
++#include <limits.h>
++#else
+ #include <linux/limits.h>
+ #include <sys/sendfile.h>
++#endif
+ #else
+ #include <filesystem>
+ #endif
+@@ -216,7 +220,35 @@ inline bool CopyFile(const fextl::string& From, const fextl::string& To, CopyOpt
+       close(SourceFD);
+       return false;
+     }
++#if defined(__APPLE__)
++    // Darwin's sendfile has a different signature and is socket-oriented.
++    bool Result = true;
++    char CopyBuffer[64 * 1024];
++    while (true) {
++      const auto Read = read(SourceFD, CopyBuffer, sizeof(CopyBuffer));
++      if (Read < 0) {
++        Result = false;
++        break;
++      }
++      if (Read == 0) {
++        break;
++      }
++      ssize_t Written = 0;
++      while (Written < Read) {
++        const auto WriteResult = write(DestinationFD, CopyBuffer + Written, Read - Written);
++        if (WriteResult <= 0) {
++          Result = false;
++          break;
++        }
++        Written += WriteResult;
++      }
++      if (!Result) {
++        break;
++      }
++    }
++#else
+     bool Result = sendfile(DestinationFD, SourceFD, nullptr, buf.st_size) == buf.st_size;
++#endif
+     close(DestinationFD);
+     close(SourceFD);
+     return Result;
+diff --git a/FEXHeaderUtils/FEXHeaderUtils/Syscalls.h b/FEXHeaderUtils/FEXHeaderUtils/Syscalls.h
+index dae3d3b..6c26d83 100644
+--- a/FEXHeaderUtils/FEXHeaderUtils/Syscalls.h
++++ b/FEXHeaderUtils/FEXHeaderUtils/Syscalls.h
+@@ -4,11 +4,18 @@
+ #include <FEXCore/Utils/LogManager.h>
+ 
+ #include <cstdint>
++#include <errno.h>
+ #include <sched.h>
+ #include <signal.h>
+ #include <stdio.h>
+ #ifndef _WIN32
++#if defined(__APPLE__)
++#include <pthread.h>
++#include <stdlib.h>
++#include <sys/syscall.h>
++#else
+ #include <syscall.h>
++#endif
+ #else
+ #include <processthreadsapi.h>
+ #endif
+@@ -17,8 +24,14 @@
+ 
+ namespace FHU::Syscalls {
+ #ifndef MAP_FIXED_NOREPLACE
++#if defined(__APPLE__)
++// Darwin has no atomic fixed-address mmap flag. Code requiring the Linux
++// semantics is excluded from Darwin builds.
++#define MAP_FIXED_NOREPLACE 0
++#else
+ #define MAP_FIXED_NOREPLACE 0x100000
+ #endif
++#endif
+ 
+ #ifndef SEM_STAT_ANY
+ #define SEM_STAT_ANY 20
+@@ -51,7 +64,53 @@ namespace FHU::Syscalls {
+ #define SYS_pidfd_open 434
+ #endif
+ 
+-#ifndef _WIN32
++#if defined(__APPLE__)
++// Darwin has no Linux syscall ABI. These wrappers provide the small subset
++// FEXCore needs, with safe fallbacks for functionality that does not exist.
++inline int32_t getcpu(uint32_t* cpu, uint32_t* node) {
++  if (cpu) {
++    *cpu = 0;
++  }
++  if (node) {
++    *node = 0;
++  }
++  return 0;
++}
++
++inline int32_t gettid() {
++  uint64_t tid {};
++  pthread_threadid_np(nullptr, &tid);
++  return static_cast<int32_t>(tid);
++}
++
++inline int32_t tgkill(pid_t, pid_t, int) {
++  errno = ENOSYS;
++  return -1;
++}
++
++inline int32_t statx(int, const char*, int32_t, uint32_t, void*) {
++  errno = ENOSYS;
++  return -1;
++}
++
++inline int32_t renameat2(int olddirfd, const char* oldpath, int newdirfd, const char* newpath, unsigned int flags) {
++  if (flags != 0) {
++    errno = ENOSYS;
++    return -1;
++  }
++  return ::renameat(olddirfd, oldpath, newdirfd, newpath);
++}
++
++inline int32_t pidfd_open(pid_t, unsigned int) {
++  errno = ENOSYS;
++  return -1;
++}
++
++inline ssize_t getrandom(void* buf, size_t buflen, unsigned int) {
++  arc4random_buf(buf, buflen);
++  return static_cast<ssize_t>(buflen);
++}
++#elif !defined(_WIN32)
+ inline int32_t getcpu(uint32_t* cpu, uint32_t* node) {
+   // Third argument is unused
+ #if defined(HAS_SYSCALL_GETCPU) && HAS_SYSCALL_GETCPU
