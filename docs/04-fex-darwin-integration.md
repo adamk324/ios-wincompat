@@ -133,6 +133,19 @@ Rules:
 
 ## 9. Build integration
 
+Implemented:
+
+- `scripts/fetch-fex.sh` fetches FEX at the pinned commit and initializes only
+  the submodules required by a FEXCore-only build.
+- `patches/fex/0001-darwin-fexcore.patch` contains the documented Darwin
+  changes (17 files at the time of writing). It adds a `FEXCORE_ONLY` build
+  mode, a Darwin host-allocation path, Darwin replacements for Linux-only
+  primitives, and excludes FEX's Linux 64-bit allocator from Darwin builds.
+- CI job `fexcore-darwin` builds `libFEXCore.a` for macOS x86_64 and for iOS
+  arm64, then verifies both with `lipo` and uploads them as artifacts.
+
+Planned:
+
 - CMake target: `fexcore_darwin` (static library) built from upstream FEXCore
   plus our `fex_darwin` host glue.
 - FEX's top-level platform gate is bypassed by consuming FEXCore as a

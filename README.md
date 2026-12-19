@@ -18,7 +18,7 @@ original integration code.
 | --- | --- |
 | Phase 1 - technical feasibility | Complete (desktop research/build infrastructure) |
 | Phase 2 - build infrastructure | In progress (M1 host services + iOS build validated in CI) |
-| Phase 3 - CPU runtime | Not started |
+| Phase 3 - CPU runtime | In progress (FEXCore compiles for macOS and iOS arm64) |
 | Phase 4 - Windows compatibility | Not started |
 | Phase 5 - graphics | Not started |
 | Phase 6 - optimization | Not started |
@@ -75,8 +75,12 @@ cmake --build build-ios --config Release --target WinCompatApp
 
 The unsigned `.app` produced by CI is a build artifact only. Installing it on a
 device requires the user's own signing identity and provisioning profile; JIT
-execution additionally requires Apple-granted entitlements (see the feasibility
-report).
+execution additionally requires an authorized JIT path (see
+[docs/10-jit-provisioning.md](docs/10-jit-provisioning.md)).
+
+FEXCore is fetched and patched with `bash scripts/fetch-fex.sh`. The exact
+macOS and iOS configure commands are in `.github/workflows/ci.yml` and are
+explained in [docs/04-fex-darwin-integration.md](docs/04-fex-darwin-integration.md).
 
 ## Licensing
 

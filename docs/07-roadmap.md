@@ -35,6 +35,15 @@ Exit criteria:
 
 ## Phase 3 - CPU runtime
 
+Progress:
+
+- [x] FEXCore builds as a static library for macOS x86_64 and iOS arm64
+  (CI run `50550300333`, verified with `lipo`).
+- [ ] Darwin allocator/JIT write scope integrated into FEXCore.
+- [ ] Darwin signal delegator.
+- [ ] Minimal x86-64 execution harness (VIXL simulator on Intel CI).
+- [ ] Benchmarks: instructions/second, JIT compile time, code cache size, RSS.
+
 Deliverables:
 
 - FEXCore built for Darwin/iOS as a library.
@@ -99,9 +108,15 @@ Exit criteria:
 - Frame pacing within the target budget for the chosen workload.
 - Every claimed improvement has a reproducible benchmark.
 
-## Current milestone (this change)
+## Completed milestones
 
 **M1: host services + iOS app shell + CI.**
+
+**M2: FEXCore Darwin build.** FEXCore is fetched at a pinned revision, patched
+for Darwin, and compiled as `libFEXCore.a` for macOS x86_64 and iOS arm64 in CI
+(run `50550300333`). Execution of translated code is the next step.
+
+## M1 details
 
 Implemented in this repository:
 

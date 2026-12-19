@@ -47,3 +47,31 @@ scoped timers.
 - **No FEX, Wine, DXMT, or MoltenVK integration exists yet**, so no Windows
   application or graphics workload was run.
 - The iOS build is a compile/link/package check, not a runtime check.
+
+## 2026-12-19 - FEXCore Darwin build (Phase 3 groundwork)
+
+- Code commit validated: `1199631`
+- CI run: `50550300333` - success
+- FEX pin: `9e48af430ede0a47ed31fad0d76e1aebe8e1549e`
+- Darwin patch: `patches/fex/0001-darwin-fexcore.patch` (17 files, 320
+  insertions, 13 deletions)
+- Fetch/build script: `scripts/fetch-fex.sh`
+
+| Build | Generator | Result |
+| --- | --- | --- |
+| FEXCore, macOS x86_64 host | Unix Makefiles | `libFEXCore.a`, `lipo -info` reports x86_64 |
+| FEXCore, iOS arm64 device | Unix Makefiles + iOS toolchain | `libFEXCore.a`, `lipo -info` reports arm64 |
+
+Artifact: `FEXCore-darwin-libraries` (22,620,696 bytes), containing
+`libFEXCore-macos-x86_64.a` and `libFEXCore-ios-arm64.a`.
+
+### Limits
+
+- This proves FEXCore **compiles and archives** for Darwin and iOS. It does not
+  prove that translated guest code executes correctly.
+- The VIXL ARM64 simulator test suite was not built in this milestone, and no
+  Emitter/API tests were run.
+- The library is not yet linked into the iOS host app or into Wine.
+- No physical iPhone validation.
+- The macOS host library is x86_64; FEX's ARM64 host code paths were compiled
+  only by the iOS build, not executed.
