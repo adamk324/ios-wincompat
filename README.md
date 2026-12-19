@@ -1,0 +1,82 @@
+# iOS Windows Compatibility Runtime ("WinCompat")
+
+An independent, from-upstream Windows compatibility runtime for Apple Silicon iOS
+devices. The runtime combines:
+
+- **Wine** for Win32/Win64 API compatibility,
+- **FEX-Emu** for x86/x86-64 guest code translation to ARM64,
+- **DXMT** for Direct3D 10/11 on Metal,
+- **MoltenVK** for Vulkan on Metal.
+
+This project is not a fork of, and does not use, any existing iOS compatibility
+project. It is assembled from the upstream open-source components above with
+original integration code.
+
+## Status
+
+| Phase | State |
+| --- | --- |
+| Phase 1 - technical feasibility | Complete (desktop research/build infrastructure) |
+| Phase 2 - build infrastructure | In progress |
+| Phase 3 - CPU runtime | Not started |
+| Phase 4 - Windows compatibility | Not started |
+| Phase 5 - graphics | Not started |
+| Phase 6 - optimization | Not started |
+
+Nothing in this repository has been validated on a physical iPhone. CI builds and
+simulator runs are not substitutes for device validation.
+
+## Read the design first
+
+- [Feasibility report](docs/01-feasibility.md)
+- [Architecture](docs/02-architecture.md)
+- [Dependency and compatibility matrix](docs/03-dependency-matrix.md)
+- [FEX to Darwin integration](docs/04-fex-darwin-integration.md)
+- [Graphics plan](docs/05-graphics-plan.md)
+- [Performance and memory strategy](docs/06-performance-plan.md)
+- [Roadmap](docs/07-roadmap.md)
+- [Upstream audit evidence](docs/08-upstream-audit.md)
+
+## Repository layout
+
+```
+core/        Original host-services library (memory, JIT write scope, waits, metrics)
+app/ios/     Minimal UIKit host application used to validate iOS builds
+tests/       Host unit tests for core/
+docs/        Phase 1 deliverables
+.github/     GitHub Actions CI
+```
+
+## Building
+
+Host tests (macOS/Windows/Linux):
+
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo -DWINCOMPAT_BUILD_TESTS=ON
+cmake --build build --parallel
+ctest --test-dir build --output-on-failure
+```
+
+Unsigned iOS device build (macOS with Xcode):
+
+```sh
+cmake -S . -B build-ios -G Xcode \
+  -DCMAKE_SYSTEM_NAME=iOS \
+  -DCMAKE_OSX_ARCHITECTURES=arm64 \
+  -DCMAKE_OSX_DEPLOYMENT_TARGET=17.0 \
+  -DWINCOMPAT_BUILD_IOS_APP=ON \
+  -DWINCOMPAT_BUILD_TESTS=OFF \
+  -DCMAKE_XCODE_ATTRIBUTE_CODE_SIGNING_ALLOWED=NO
+cmake --build build-ios --config Release --target WinCompatApp
+```
+
+The unsigned `.app` produced by CI is a build artifact only. Installing it on a
+device requires the user's own signing identity and provisioning profile; JIT
+execution additionally requires Apple-granted entitlements (see the feasibility
+report).
+
+## Licensing
+
+Original code in this repository is MIT licensed (see `LICENSE`). Upstream
+components keep their own licenses and are not vendored here yet; see
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

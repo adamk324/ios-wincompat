@@ -1,0 +1,6 @@
+add_executable(wincompat_host_tests host_tests.cpp)
+target_link_libraries(wincompat_host_tests PRIVATE wincompat_host)
+wincompat_set_warnings(wincompat_host_tests)
+
+add_test(NAME wincompat.host COMMAND wincompat_host_tests)
+set_tests_properties(wincompat.host PROPERTIES TIMEOUT 120)

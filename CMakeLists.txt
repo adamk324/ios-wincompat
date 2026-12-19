@@ -1,0 +1,57 @@
+cmake_minimum_required(VERSION 3.24)
+
+project(WinCompatRuntime VERSION 0.1.0 LANGUAGES C CXX)
+
+if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
+  set(WINCOMPAT_IOS TRUE)
+else()
+  set(WINCOMPAT_IOS FALSE)
+endif()
+
+if(WINCOMPAT_IOS)
+  set(WINCOMPAT_TESTS_DEFAULT OFF)
+else()
+  set(WINCOMPAT_TESTS_DEFAULT ON)
+endif()
+
+option(WINCOMPAT_BUILD_TESTS "Build host unit tests" ${WINCOMPAT_TESTS_DEFAULT})
+option(WINCOMPAT_BUILD_IOS_APP "Build the UIKit host application" OFF)
+option(WINCOMPAT_WARNINGS_AS_ERRORS "Treat compiler warnings as errors" OFF)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+
+function(wincompat_set_warnings target)
+  if(MSVC)
+    target_compile_options(${target} PRIVATE /W4)
+    if(WINCOMPAT_WARNINGS_AS_ERRORS)
+      target_compile_options(${target} PRIVATE /WX)
+    endif()
+  else()
+    target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic)
+    if(WINCOMPAT_WARNINGS_AS_ERRORS)
+      target_compile_options(${target} PRIVATE -Werror)
+    endif()
+  endif()
+endfunction()
+
+add_subdirectory(core)
+
+if(WINCOMPAT_BUILD_TESTS)
+  if(WINCOMPAT_IOS)
+    message(STATUS "Host unit tests are disabled for iOS builds")
+  else()
+    enable_testing()
+    add_subdirectory(tests)
+  endif()
+endif()
+
+if(WINCOMPAT_BUILD_IOS_APP)
+  if(NOT WINCOMPAT_IOS)
+    message(FATAL_ERROR
+      "WINCOMPAT_BUILD_IOS_APP requires -DCMAKE_SYSTEM_NAME=iOS")
+  endif()
+  add_subdirectory(app/ios)
+endif()
