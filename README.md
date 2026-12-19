@@ -17,14 +17,15 @@ original integration code.
 | Phase | State |
 | --- | --- |
 | Phase 1 - technical feasibility | Complete (desktop research/build infrastructure) |
-| Phase 2 - build infrastructure | In progress |
+| Phase 2 - build infrastructure | In progress (M1 host services + iOS build validated in CI) |
 | Phase 3 - CPU runtime | Not started |
 | Phase 4 - Windows compatibility | Not started |
 | Phase 5 - graphics | Not started |
 | Phase 6 - optimization | Not started |
 
 Nothing in this repository has been validated on a physical iPhone. CI builds and
-simulator runs are not substitutes for device validation.
+simulator runs are not substitutes for device validation. What CI has and has not
+proven is recorded in [docs/09-validation-log.md](docs/09-validation-log.md).
 
 ## Read the design first
 
@@ -36,6 +37,7 @@ simulator runs are not substitutes for device validation.
 - [Performance and memory strategy](docs/06-performance-plan.md)
 - [Roadmap](docs/07-roadmap.md)
 - [Upstream audit evidence](docs/08-upstream-audit.md)
+- [Validation log](docs/09-validation-log.md)
 
 ## Repository layout
 
