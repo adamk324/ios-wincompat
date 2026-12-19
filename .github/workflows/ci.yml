@@ -79,8 +79,9 @@ jobs:
 
       - name: Configure FEXCore (iOS arm64)
         run: >
-          cmake -S fex-src -B fex-build-ios -G Xcode
+          cmake -S fex-src -B fex-build-ios
           -DCMAKE_SYSTEM_NAME=iOS
+          -DCMAKE_BUILD_TYPE=Release
           -DCMAKE_OSX_ARCHITECTURES=arm64
           -DCMAKE_OSX_DEPLOYMENT_TARGET=17.0
           -DFEXCORE_ONLY=ON
@@ -93,7 +94,7 @@ jobs:
           -DTUNE_CPU=none
 
       - name: Build FEXCore (iOS arm64)
-        run: cmake --build fex-build-ios --config Release --target FEXCore -- -quiet
+        run: cmake --build fex-build-ios --target FEXCore --parallel 3
 
       - name: Package FEXCore libraries
         run: |
