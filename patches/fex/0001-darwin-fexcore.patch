@@ -455,6 +455,29 @@ index df3372b..03af378 100644
      }
    }
  private:
+diff --git a/FEXCore/include/FEXCore/Utils/SpinWaitLock.h b/FEXCore/include/FEXCore/Utils/SpinWaitLock.h
+index af59a6e..a93f2da 100644
+--- a/FEXCore/include/FEXCore/Utils/SpinWaitLock.h
++++ b/FEXCore/include/FEXCore/Utils/SpinWaitLock.h
+@@ -129,6 +129,18 @@ static inline uint64_t WFELoadAtomic(uint64_t* Futex) {
+   return Result;
+ }
+ 
++#if defined(__APPLE__)
++// On Darwin, size_t/uintptr_t are `unsigned long` while uint64_t is
++// `unsigned long long`. Provide the 64-bit overload for the former.
++static inline unsigned long LoadExclusive(unsigned long* Futex) {
++  return static_cast<unsigned long>(LoadExclusive(reinterpret_cast<uint64_t*>(Futex)));
++}
++
++static inline unsigned long WFELoadAtomic(unsigned long* Futex) {
++  return static_cast<unsigned long>(WFELoadAtomic(reinterpret_cast<uint64_t*>(Futex)));
++}
++#endif
++
+ template<typename Pred, typename T>
+ static inline void WaitPred(T* Futex, T ComparisonValue) {
+   auto AtomicFutex = std::atomic_ref<T>(*Futex);
 diff --git a/FEXCore/include/FEXCore/Utils/WritePriorityMutex.h b/FEXCore/include/FEXCore/Utils/WritePriorityMutex.h
 index bf1bd2b..0b74329 100644
 --- a/FEXCore/include/FEXCore/Utils/WritePriorityMutex.h
