@@ -89,6 +89,44 @@ index e10a1ce..0987918 100644
    fd = open(PerfMap.c_str(), O_CREAT | O_TRUNC | O_WRONLY | O_APPEND, 0644);
  }
  
+diff --git a/FEXCore/Source/Interface/Core/CodeCache.cpp b/FEXCore/Source/Interface/Core/CodeCache.cpp
+index 87a110c..ea3e90a 100644
+--- a/FEXCore/Source/Interface/Core/CodeCache.cpp
++++ b/FEXCore/Source/Interface/Core/CodeCache.cpp
+@@ -971,9 +971,21 @@ void CodeCache::FinalizeCodePages(MappedCodeCacheFile& Code, std::span<std::byte
+   for (size_t i = StartPage; i < EndPage; ++i) {
+     auto PageRelocations = SpanPageRelocations(Code, i);
+     (void)ApplyCodeRelocations(Code.GuestBase, StagingSpan, PageRelocations, false);
++#if !defined(__APPLE__)
+     Code.LoadedPages[i] = true;
++#endif
+   }
+ 
++#if defined(__APPLE__)
++  // Darwin has no mremap/MREMAP_DONTUNMAP. Publish the finalized bytes by
++  // copying them into the executable window, then mark the pages loaded.
++  // The code-cache lock serializes writers, so no reader can observe a
++  // half-published page through the loaded-page state.
++  // TODO: use mach_vm_remap with VM_FLAGS_OVERWRITE once the executable window
++  // is guaranteed to be aligned to the 16 KiB host page size.
++  std::memcpy(CodeRange.data(), Staging, Size);
++  Allocator::VirtualFree(Staging, Size);
++#else
+   // Atomically make the finalized code data visible by remapping the staging
+   // buffer onto the requested CodeBuffer window. MREMAP_DONTUNMAP is used to
+   // leave the old VA range reserved so that we can cleanly deallocate it
+@@ -986,6 +998,11 @@ void CodeCache::FinalizeCodePages(MappedCodeCacheFile& Code, std::span<std::byte
+ 
+   // Release resident file pages that will no longer be needed. The VA range is left allocated to allow cleanup with a single VirtualFree.
+   Allocator::VirtualDontNeed(Code.CodeBufferInFile.data() + StartOffset, Size);
++#endif
++
++  for (size_t i = StartPage; i < EndPage; ++i) {
++    Code.LoadedPages[i] = true;
++  }
+ #else
+   // TODO: Implement lazy mapping on Windows
+ #ifdef _M_ARM64EC
 diff --git a/FEXCore/Source/Interface/Core/JIT/MiscOps.cpp b/FEXCore/Source/Interface/Core/JIT/MiscOps.cpp
 index d15ef9a..22e9c89 100644
 --- a/FEXCore/Source/Interface/Core/JIT/MiscOps.cpp
