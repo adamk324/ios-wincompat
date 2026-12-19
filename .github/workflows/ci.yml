@@ -98,8 +98,12 @@ jobs:
       - name: Package FEXCore libraries
         run: |
           mkdir -p fex-artifacts
-          host_lib=$(find fex-build-host -name 'libFEXCore.a' | head -n 1)
-          ios_lib=$(find fex-build-ios -name 'libFEXCore.a' | head -n 1)
+          echo "== static archives =="
+          find fex-build-host fex-build-ios -type f -name '*.a' | sort
+          host_lib=$(find fex-build-host -type f -name 'libFEXCore.a' | head -n 1)
+          ios_lib=$(find fex-build-ios -type f -name 'libFEXCore.a' | head -n 1)
+          echo "host_lib=${host_lib}"
+          echo "ios_lib=${ios_lib}"
           test -n "$host_lib"
           test -n "$ios_lib"
           cp "$host_lib" fex-artifacts/libFEXCore-macos-x86_64.a
