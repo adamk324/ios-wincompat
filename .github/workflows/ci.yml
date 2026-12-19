@@ -71,7 +71,7 @@ jobs:
           -DENABLE_JEMALLOC_GLIBC_ALLOC=OFF
           -DENABLE_CCACHE=OFF
           -DENABLE_LTO=OFF
-          -DTUNE_ARCH=generic
+          -DTUNE_ARCH=native
           -DTUNE_CPU=none
 
       - name: Build FEXCore (macOS host)
