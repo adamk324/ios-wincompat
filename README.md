@@ -27,6 +27,13 @@ Nothing in this repository has been validated on a physical iPhone. CI builds an
 simulator runs are not substitutes for device validation. What CI has and has not
 proven is recorded in [docs/09-validation-log.md](docs/09-validation-log.md).
 
+## Test build
+
+An unsigned arm64 IPA that runs the FEX guest test on-device is published at
+[v0.1.0-fex-test](https://github.com/adamk324/ios-wincompat/releases/tag/v0.1.0-fex-test).
+It requires JIT to be enabled and your own signing/installation path; see
+[docs/11-installation.md](docs/11-installation.md).
+
 ## Read the design first
 
 - [Feasibility report](docs/01-feasibility.md)
