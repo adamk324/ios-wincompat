@@ -93,6 +93,54 @@ jobs:
       - name: Run emitter smoke test
         run: ./emitter_smoke
 
+      - name: Configure FEXCore (VIXL simulator)
+        run: >
+          cmake -S fex-src -B fex-build-sim
+          -DCMAKE_BUILD_TYPE=RelWithDebInfo
+          -DFEXCORE_ONLY=ON
+          -DBUILD_TESTING=OFF
+          -DENABLE_X86_HOST_DEBUG=ON
+          -DENABLE_VIXL_SIMULATOR=ON
+          -DENABLE_FEX_ALLOCATOR=OFF
+          -DENABLE_JEMALLOC_GLIBC_ALLOC=OFF
+          -DENABLE_CCACHE=OFF
+          -DENABLE_LTO=OFF
+          -DTUNE_ARCH=native
+          -DTUNE_CPU=none
+
+      - name: Build FEXCore (VIXL simulator)
+        run: >
+          cmake --build fex-build-sim --parallel 3 --target
+          FEXCore JemallocLibs vixl
+
+      - name: Build guest smoke test
+        run: |
+          ar rcs fex-build-sim/libvixl.a \
+            $(find fex-build-sim/External/vixl -type f -name '*.o' -path '*vixl.dir*')
+          clang++ -std=c++20 -O2 -DNDEBUG \
+            -DVIXL_SIMULATOR=1 \
+            -DVIXL_INCLUDE_SIMULATOR_AARCH64=1 \
+            -DARCHITECTURE_x86_64=1 \
+            -I fex-src/FEXCore/include \
+            -I fex-src/FEXHeaderUtils \
+            -I fex-src/External/fmt/include \
+            -I fex-src/External/vixl/src \
+            -I fex-build-sim/include \
+            fex/tests/guest_smoke.cpp \
+            fex-build-sim/FEXCore/Source/libFEXCore.a \
+            fex-build-sim/FEXCore/Source/libFEXCore_Base.a \
+            fex-build-sim/FEXCore/Source/libJemallocLibs.a \
+            fex-build-sim/External/fmt/libfmt.a \
+            fex-build-sim/External/xxhash/cmake_unofficial/libxxhash.a \
+            fex-build-sim/External/cephes/libcephes_128bit.a \
+            fex-build-sim/External/SoftFloat-3e/libsoftfloat_3e.a \
+            fex-build-sim/libvixl.a \
+            -ldl -lpthread \
+            -o guest_smoke
+
+      - name: Run guest smoke test
+        run: ./guest_smoke
+
       - name: Configure FEXCore (iOS arm64)
         run: >
           cmake -S fex-src -B fex-build-ios

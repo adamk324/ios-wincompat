@@ -27,6 +27,7 @@ SUBMODULES=(
   External/xxhash
   External/unordered_dense
   External/range-v3
+  External/vixl
 )
 if ! git -C "${DEST}" submodule update --init --depth 1 "${SUBMODULES[@]}"; then
   echo "Shallow submodule fetch failed; retrying without --depth" >&2
@@ -48,3 +49,4 @@ apply_patch() {
 }
 
 apply_patch "${DEST}" "${PATCH}"
+apply_patch "${DEST}/External/vixl" "${REPO_ROOT}/patches/vixl/0001-libcxx-transitive-includes.patch"
