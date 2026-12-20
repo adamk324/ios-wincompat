@@ -165,7 +165,7 @@ jobs:
           -DTUNE_CPU=none
 
       - name: Build FEXCore (iOS arm64)
-        run: cmake --build fex-build-ios --target FEXCore --parallel 3
+        run: cmake --build fex-build-ios --target FEXCore JemallocLibs --parallel 3
 
       - name: Package FEXCore libraries
         run: |
@@ -188,6 +188,41 @@ jobs:
         with:
           name: FEXCore-darwin-libraries
           path: fex-artifacts/*
+          if-no-files-found: error
+
+      - name: Configure iOS app with FEX
+        run: >
+          cmake -S . -B build-ios-fex -G Xcode
+          -DCMAKE_SYSTEM_NAME=iOS
+          -DCMAKE_OSX_ARCHITECTURES=arm64
+          -DCMAKE_OSX_DEPLOYMENT_TARGET=17.0
+          -DWINCOMPAT_BUILD_IOS_APP=ON
+          -DWINCOMPAT_BUILD_TESTS=OFF
+          -DWINCOMPAT_ENABLE_FEX=ON
+          -DWINCOMPAT_FEX_SOURCE_DIR=${{ github.workspace }}/fex-src
+          -DWINCOMPAT_FEX_BUILD_DIR=${{ github.workspace }}/fex-build-ios
+          -DCMAKE_XCODE_ATTRIBUTE_CODE_SIGNING_ALLOWED=NO
+          -DCMAKE_XCODE_ATTRIBUTE_CODE_SIGNING_REQUIRED=NO
+
+      - name: Build iOS app with FEX
+        run: cmake --build build-ios-fex --config Release --target WinCompatApp -- -quiet
+
+      - name: Package unsigned IPA
+        run: |
+          mkdir -p ipa/Payload
+          app=$(find build-ios-fex -type d -name 'WinCompatApp.app' | head -n 1)
+          test -n "$app"
+          cp -R "$app" ipa/Payload/
+          cd ipa
+          zip -qry ../WinCompatApp-unsigned-fex-arm64.ipa Payload
+          cd ..
+          ls -l WinCompatApp-unsigned-fex-arm64.ipa
+
+      - name: Upload unsigned IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: WinCompatApp-unsigned-fex-ipa
+          path: WinCompatApp-unsigned-fex-arm64.ipa
           if-no-files-found: error
 
   ios-device-build:

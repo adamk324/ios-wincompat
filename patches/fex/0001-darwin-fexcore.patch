@@ -50,6 +50,33 @@ index 138d7ff..b64e8ef 100644
  if (ARCHITECTURE_arm64 AND NOT MINGW AND NOT BUILD_STEAM_SUPPORT)
    # Binfmt_misc files must be installed prior to Source/ installs
    add_subdirectory(Data/binfmts/)
+diff --git a/CodeEmitter/CodeEmitter/Buffer.h b/CodeEmitter/CodeEmitter/Buffer.h
+index 602eeb6..f1fe554 100644
+--- a/CodeEmitter/CodeEmitter/Buffer.h
++++ b/CodeEmitter/CodeEmitter/Buffer.h
+@@ -5,6 +5,10 @@
+ #include <cstring>
+ #include <type_traits>
+ 
++#if defined(__APPLE__)
++#include <libkern/OSCacheControl.h>
++#endif
++
+ namespace ARMEmitter {
+ class Buffer {
+ public:
+@@ -63,7 +67,11 @@ public:
+   }
+ 
+   static void ClearICache(void* Begin, std::size_t Length) {
++#if defined(__APPLE__)
++    ::sys_icache_invalidate(Begin, Length);
++#else
+     __builtin___clear_cache(static_cast<char*>(Begin), static_cast<char*>(Begin) + Length);
++#endif
+   }
+ 
+   size_t GetCursorOffset() const {
 diff --git a/External/vixl b/External/vixl
 --- a/External/vixl
 +++ b/External/vixl
@@ -422,7 +449,7 @@ index d9f899f..8e3b5fd 100644
  #include <FEXCore/Utils/LogManager.h>
  #include <FEXCore/Utils/Profiler.h>
 diff --git a/FEXCore/include/FEXCore/Utils/AllocatorHooks.h b/FEXCore/include/FEXCore/Utils/AllocatorHooks.h
-index c4cadf4..5725f19 100644
+index c4cadf4..7020f4b 100644
 --- a/FEXCore/include/FEXCore/Utils/AllocatorHooks.h
 +++ b/FEXCore/include/FEXCore/Utils/AllocatorHooks.h
 @@ -6,7 +6,9 @@
@@ -435,7 +462,34 @@ index c4cadf4..5725f19 100644
  #include <sys/mman.h>
  #else
  #define NTDDI_VERSION 0x0A000005
-@@ -125,7 +127,15 @@ inline void VirtualFree(void* Ptr, size_t Size) {
+@@ -113,19 +115,40 @@ FEX_DEFAULT_VISIBILITY extern void VirtualName(const char* Name, void* Ptr, size
+ 
+ // All commit parameters are ignored here, they are unnecessary as Linux supports overcommit
+ 
++inline int VirtualAllocMapFlags(bool Execute) {
++  int Flags = MAP_PRIVATE | MAP_ANONYMOUS;
++#if defined(__APPLE__)
++  // iOS requires MAP_JIT for executable mappings. macOS accepts it too.
++  if (Execute) {
++    Flags |= MAP_JIT;
++  }
++#else
++  (void)Execute;
++#endif
++  return Flags;
++}
++
+ inline void* VirtualAlloc(size_t Size, bool Execute = false, bool Commit = true) {
+-  return FEXCore::Allocator::mmap(nullptr, Size, PROT_READ | PROT_WRITE | (Execute ? PROT_EXEC : 0), MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
++  return FEXCore::Allocator::mmap(nullptr, Size, PROT_READ | PROT_WRITE | (Execute ? PROT_EXEC : 0), VirtualAllocMapFlags(Execute), -1, 0);
+ }
+ 
+ inline void* VirtualAlloc(void* Base, size_t Size, bool Execute = false, bool Commit = true) {
+-  return FEXCore::Allocator::mmap(Base, Size, PROT_READ | PROT_WRITE | (Execute ? PROT_EXEC : 0), MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
++  return FEXCore::Allocator::mmap(Base, Size, PROT_READ | PROT_WRITE | (Execute ? PROT_EXEC : 0), VirtualAllocMapFlags(Execute), -1, 0);
+ }
+ 
+ inline void VirtualFree(void* Ptr, size_t Size) {
    FEXCore::Allocator::munmap(Ptr, Size);
  }
  inline void VirtualDontNeed(void* Ptr, size_t Size, bool Recommit = true) {
@@ -451,7 +505,7 @@ index c4cadf4..5725f19 100644
  }
  inline bool VirtualProtect(void* Ptr, size_t Size, ProtectOptions options) {
    int prot {PROT_NONE};
-@@ -143,7 +153,14 @@ inline bool VirtualProtect(void* Ptr, size_t Size, ProtectOptions options) {
+@@ -143,7 +166,14 @@ inline bool VirtualProtect(void* Ptr, size_t Size, ProtectOptions options) {
  }
  
  inline void VirtualTHPControl(const void* Ptr, size_t Size, THPControl Control) {

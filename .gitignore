@@ -6,3 +6,5 @@ xcuserdata/
 fex-src/
 fex-build-*/
 fex-artifacts/
+ipa/
+*.ipa

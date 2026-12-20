@@ -6,6 +6,7 @@
 #include <sstream>
 #include <string>
 
+#include "GuestTest.h"
 #include "wincompat/host/Platform.h"
 #include "wincompat/host/VirtualMemory.h"
 
@@ -92,8 +93,8 @@ std::string BuildDiagnostics() {
   out << "Metal unified memory: "
       << (device && [device hasUnifiedMemory] ? "yes" : "no") << "\n\n";
 
-  out << "Milestone M1: host services only.\n"
-         "FEX, Wine, DXMT and MoltenVK are not integrated yet.\n";
+  out << "FEX guest test: " << wincompat::app::RunFexGuestTest() << "\n\n";
+  out << "Wine, DXMT and MoltenVK are not integrated yet.\n";
   return out.str();
 }
 

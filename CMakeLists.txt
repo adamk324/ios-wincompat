@@ -16,7 +16,11 @@ endif()
 
 option(WINCOMPAT_BUILD_TESTS "Build host unit tests" ${WINCOMPAT_TESTS_DEFAULT})
 option(WINCOMPAT_BUILD_IOS_APP "Build the UIKit host application" OFF)
+option(WINCOMPAT_ENABLE_FEX "Link FEXCore into the iOS host application" OFF)
 option(WINCOMPAT_WARNINGS_AS_ERRORS "Treat compiler warnings as errors" OFF)
+
+set(WINCOMPAT_FEX_SOURCE_DIR "" CACHE PATH "FEX source checkout")
+set(WINCOMPAT_FEX_BUILD_DIR "" CACHE PATH "FEX iOS build directory")
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
