@@ -138,7 +138,7 @@ Implemented:
 - `scripts/fetch-fex.sh` fetches FEX at the pinned commit and initializes only
   the submodules required by a FEXCore-only build.
 - `patches/fex/0001-darwin-fexcore.patch` contains the documented Darwin
-  changes (17 files at the time of writing). It adds a `FEXCORE_ONLY` build
+  changes. It adds a `FEXCORE_ONLY` build
   mode, a Darwin host-allocation path, Darwin replacements for Linux-only
   primitives, and excludes FEX's Linux 64-bit allocator from Darwin builds.
 - CI job `fexcore-darwin` builds `libFEXCore.a` for macOS x86_64 and for iOS

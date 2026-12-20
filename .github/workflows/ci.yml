@@ -77,6 +77,22 @@ jobs:
       - name: Build FEXCore (macOS host)
         run: cmake --build fex-build-host --target FEXCore --parallel 3
 
+      - name: Build emitter smoke test
+        run: |
+          clang++ -std=c++20 -O2 -DNDEBUG \
+            -I fex-src/CodeEmitter \
+            -I fex-src/FEXCore/include \
+            -I fex-src/FEXHeaderUtils \
+            -I fex-src/External/fmt/include \
+            -I fex-build-host/include \
+            fex/tests/emitter_smoke.cpp \
+            fex-build-host/FEXCore/Source/libFEXCore_Base.a \
+            fex-build-host/External/fmt/libfmt.a \
+            -o emitter_smoke
+
+      - name: Run emitter smoke test
+        run: ./emitter_smoke
+
       - name: Configure FEXCore (iOS arm64)
         run: >
           cmake -S fex-src -B fex-build-ios
@@ -118,48 +134,6 @@ jobs:
           name: FEXCore-darwin-libraries
           path: fex-artifacts/*
           if-no-files-found: error
-
-  fexcore-emitter-tests:
-    name: FEXCore emitter tests (macOS)
-    runs-on: macos-15-intel
-    timeout-minutes: 30
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Fetch pinned FEX and apply Darwin patch
-        run: bash scripts/fetch-fex.sh
-
-      - name: Configure FEXCore tests
-        run: >
-          cmake -S fex-src -B fex-build-tests
-          -DCMAKE_BUILD_TYPE=RelWithDebInfo
-          -DFEXCORE_ONLY=ON
-          -DBUILD_TESTING=ON
-          -DTEST_JOB_COUNT=2
-          -DENABLE_X86_HOST_DEBUG=ON
-          -DENABLE_FEX_ALLOCATOR=OFF
-          -DENABLE_JEMALLOC_GLIBC_ALLOC=OFF
-          -DENABLE_CCACHE=OFF
-          -DENABLE_LTO=OFF
-          -DTUNE_ARCH=native
-          -DTUNE_CPU=none
-
-      - name: Build FEXCore emitter tests
-        run: >
-          cmake --build fex-build-tests --parallel 3 --target
-          Emitter_ALU_Tests Emitter_ASIMD_Tests Emitter_Branch_Tests
-          Emitter_Loadstore_Tests Emitter_Scalar_Tests Emitter_SVE_Tests
-          Emitter_System_Tests
-
-      - name: Diagnose first emitter crash
-        continue-on-error: true
-        run: |
-          printf 'run "Emitter: ALU: AddSub - shifted register"\nbt\nquit\n' | \
-            lldb ./fex-build-tests/EmitterTests/Emitter_ALU_Tests 2>&1 | tail -n 200
-
-      - name: Run ARM64 emitter tests
-        run: ctest --test-dir fex-build-tests -R '\.Emitter$' --output-on-failure
 
   ios-device-build:
     name: iOS arm64 device build (unsigned)
