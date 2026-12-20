@@ -144,7 +144,7 @@ jobs:
         run: |
           ./guest_smoke || {
             echo "=== guest_smoke crashed; retrying under lldb ==="
-            lldb --batch -o run -o bt -- ./guest_smoke 2>&1 | tail -n 150
+            lldb --batch -o run -k bt -- ./guest_smoke 2>&1 | tail -n 200
             exit 1
           }
 
