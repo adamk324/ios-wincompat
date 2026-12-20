@@ -41,7 +41,9 @@ Progress:
   (CI run `50550300333`, verified with `lipo`).
 - [x] FEX ARM64 emitter smoke test passes on Darwin (CI run `50557465222`,
   6/6 encoding checks).
-- [ ] Execute translated guest x86-64 code (VIXL simulator or device).
+- [x] Translated guest x86-64 code executes under the VIXL ARM64 simulator on
+  Darwin (CI run `50565133569`: `RAX = 42`, `RBX = 6`). Device execution is
+  still pending.
 - [ ] Darwin allocator/JIT write scope integrated into FEXCore.
 - [ ] Darwin signal delegator.
 - [ ] Minimal x86-64 execution harness (VIXL simulator on Intel CI).

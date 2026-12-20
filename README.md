@@ -18,7 +18,7 @@ original integration code.
 | --- | --- |
 | Phase 1 - technical feasibility | Complete (desktop research/build infrastructure) |
 | Phase 2 - build infrastructure | In progress (M1 host services + iOS build validated in CI) |
-| Phase 3 - CPU runtime | In progress (FEXCore builds for macOS and iOS arm64; ARM64 emitter smoke test passes on Darwin) |
+| Phase 3 - CPU runtime | In progress (FEXCore builds for macOS and iOS arm64; guest x86-64 code executes under VIXL simulation on Darwin) |
 | Phase 4 - Windows compatibility | Not started |
 | Phase 5 - graphics | Not started |
 | Phase 6 - optimization | Not started |
@@ -45,6 +45,7 @@ proven is recorded in [docs/09-validation-log.md](docs/09-validation-log.md).
 ```
 core/        Original host-services library (memory, JIT write scope, waits, metrics)
 app/ios/     Minimal UIKit host application used to validate iOS builds
+fex/         FEX integration tests (upstream FEX fetched separately, not vendored)
 tests/       Host unit tests for core/
 docs/        Phase 1 deliverables
 .github/     GitHub Actions CI

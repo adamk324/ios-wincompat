@@ -98,5 +98,28 @@ when the suite is revisited.
 
 - The smoke test checks instruction encodings only. It does not execute
   generated ARM64 code.
-- No guest x86-64 code has been translated or executed yet.
 - No device validation.
+
+## 2026-12-20 - First translated guest execution (Phase 3)
+
+- Code commit validated: `110db57`
+- CI run: `50565133569` - success
+- Guest x86-64 code:
+  `mov rax, 7; mov rcx, 6; imul rax, rcx; mov rbx, rcx; syscall`
+- FEXCore translated the guest to ARM64; the VIXL ARM64 simulator executed the
+  translated code on the x86_64 macOS runner.
+- The test syscall handler observed `RAX = 42` and `RBX = 6`, matching x86-64
+  semantics. (`SYSCALL` itself clobbers RCX and R11, which the test accounts
+  for.)
+- Harness: `fex/tests/guest_smoke.cpp`, using a minimal FEXCore context, a test
+  syscall handler, a flat 64-bit GDT, VIXL simulation, and a test-only longjmp
+  to leave the simulator.
+
+### Limits
+
+- Simulator only, not an iPhone.
+- One basic block of integer ALU instructions; no guest memory loads/stores,
+  branches between translated blocks, exceptions, or threads.
+- The harness uses FEX's Linux host-type codegen conventions because it is a
+  simulator test; it is not the Wine/Darwin host integration.
+- Wine is not involved yet.
