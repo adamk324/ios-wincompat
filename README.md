@@ -18,7 +18,7 @@ original integration code.
 | --- | --- |
 | Phase 1 - technical feasibility | Complete (desktop research/build infrastructure) |
 | Phase 2 - build infrastructure | In progress (M1 host services + iOS build validated in CI) |
-| Phase 3 - CPU runtime | In progress (FEXCore compiles for macOS and iOS arm64) |
+| Phase 3 - CPU runtime | In progress (FEXCore builds for macOS and iOS arm64; ARM64 emitter smoke test passes on Darwin) |
 | Phase 4 - Windows compatibility | Not started |
 | Phase 5 - graphics | Not started |
 | Phase 6 - optimization | Not started |

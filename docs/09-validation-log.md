@@ -75,3 +75,28 @@ Artifact: `FEXCore-darwin-libraries` (22,620,696 bytes), containing
 - No physical iPhone validation.
 - The macOS host library is x86_64; FEX's ARM64 host code paths were compiled
   only by the iOS build, not executed.
+
+## 2026-12-20 - FEX ARM64 emitter smoke test
+
+- Code commit validated: `0aa174a`
+- CI run: `50557465222` - success
+- Test: `fex/tests/emitter_smoke.cpp`, an owned, framework-free test that
+  emits ARM64 instructions with FEX's emitter and compares raw encodings.
+- Result: 6/6 encoding checks passed on macOS x86_64:
+  `add`, `sub`, `eor`, `mov`, `ret`, `nop`.
+
+### Blocked upstream test suite
+
+FEX's own Catch2 emitter tests build on Darwin but crash with SIGSEGV inside
+VIXL's disassembler under Darwin's libc++ (`memmove` to a null destination).
+LLDB confirmed the crash, but the one-frame trace did not identify the caller.
+The crashing suite is parked; the owned encoding test above covers the emitter
+itself. The VIXL `<map>` include patch is retained under `patches/vixl/` for
+when the suite is revisited.
+
+### Limits
+
+- The smoke test checks instruction encodings only. It does not execute
+  generated ARM64 code.
+- No guest x86-64 code has been translated or executed yet.
+- No device validation.

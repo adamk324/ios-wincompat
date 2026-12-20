@@ -39,6 +39,9 @@ Progress:
 
 - [x] FEXCore builds as a static library for macOS x86_64 and iOS arm64
   (CI run `50550300333`, verified with `lipo`).
+- [x] FEX ARM64 emitter smoke test passes on Darwin (CI run `50557465222`,
+  6/6 encoding checks).
+- [ ] Execute translated guest x86-64 code (VIXL simulator or device).
 - [ ] Darwin allocator/JIT write scope integrated into FEXCore.
 - [ ] Darwin signal delegator.
 - [ ] Minimal x86-64 execution harness (VIXL simulator on Intel CI).
