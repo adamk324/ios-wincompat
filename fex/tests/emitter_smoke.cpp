@@ -30,10 +30,10 @@ int main() {
 
   using namespace ARMEmitter;
 
-  emitter.add(Size::i64Bit, Reg::x0, Reg::x1, Reg::x2);
-  emitter.sub(Size::i32Bit, Reg::w3, Reg::w4, Reg::w5);
-  emitter.eor(Size::i64Bit, Reg::x6, Reg::x7, Reg::x8);
-  emitter.mov(Size::i64Bit, Reg::x0, Reg::x1);
+  emitter.add(Size::i64Bit, XReg::x0, XReg::x1, XReg::x2);
+  emitter.sub(Size::i32Bit, WReg::w3, WReg::w4, WReg::w5);
+  emitter.eor(Size::i64Bit, XReg::x6, XReg::x7, XReg::x8);
+  emitter.mov(Size::i64Bit, XReg::x0, XReg::x1);
   emitter.ret();
   emitter.nop();
 
