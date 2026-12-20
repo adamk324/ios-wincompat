@@ -39,6 +39,7 @@ proven is recorded in [docs/09-validation-log.md](docs/09-validation-log.md).
 - [Upstream audit evidence](docs/08-upstream-audit.md)
 - [Validation log](docs/09-validation-log.md)
 - [JIT provisioning on iOS](docs/10-jit-provisioning.md)
+- [Installing the iOS test application](docs/11-installation.md)
 
 ## Repository layout
 

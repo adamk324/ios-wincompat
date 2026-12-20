@@ -44,6 +44,8 @@ Progress:
 - [x] Translated guest x86-64 code executes under the VIXL ARM64 simulator on
   Darwin (CI run `50565133569`: `RAX = 42`, `RBX = 6`). Device execution is
   still pending.
+- [x] FEXCore linked into the iOS host app with an on-device guest test
+  (CI run `50566529062`; unsigned IPA artifact produced).
 - [ ] Darwin allocator/JIT write scope integrated into FEXCore.
 - [ ] Darwin signal delegator.
 - [ ] Minimal x86-64 execution harness (VIXL simulator on Intel CI).

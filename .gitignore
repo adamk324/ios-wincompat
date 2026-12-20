@@ -8,3 +8,4 @@ fex-build-*/
 fex-artifacts/
 ipa/
 *.ipa
+artifacts-fex/

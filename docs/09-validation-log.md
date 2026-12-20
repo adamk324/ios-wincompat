@@ -123,3 +123,20 @@ when the suite is revisited.
 - The harness uses FEX's Linux host-type codegen conventions because it is a
   simulator test; it is not the Wine/Darwin host integration.
 - Wine is not involved yet.
+
+## 2026-12-20 - FEX linked into the iOS host app
+
+- Code commit validated: `c3f9e26`
+- CI run: `50566529062` - success
+- Artifact: `WinCompatApp-unsigned-fex-ipa`
+  (`WinCompatApp-unsigned-fex-arm64.ipa`, 572,659 bytes).
+- Verified locally: the IPA contains a 3,353,648-byte ARM64 Mach-O executable,
+  and the binary contains FEXCore symbols and the on-device guest-test code.
+
+### Limits
+
+- The IPA is **unsigned**; it was not installed on a device.
+- The on-device JIT path was not executed. JIT availability depends on the
+  StikDebug/LiveContainer setup (owner-reported on iOS 27.2.1).
+- The app runs a raw FEX guest test, not Wine or a Windows application.
+- This is a build/package verification, not device validation.
