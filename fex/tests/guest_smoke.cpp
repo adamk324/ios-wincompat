@@ -90,7 +90,14 @@ FEXCore::HostFeatures MakeHostFeatures() {
 
 } // namespace
 
+#define STAGE(name)                                                            \
+  do {                                                                         \
+    std::fprintf(stderr, "[stage] %s\n", name);                                 \
+    std::fflush(stderr);                                                       \
+  } while (false)
+
 int main() {
+  STAGE("start");
   const std::size_t page = static_cast<std::size_t>(::sysconf(_SC_PAGESIZE));
   const std::size_t guest_size = page * 2;
 
@@ -112,6 +119,7 @@ int main() {
 
   const auto guest_begin = reinterpret_cast<std::uint64_t>(guest);
   const auto guest_end = guest_begin + guest_size;
+  STAGE("guest memory ready");
 
   FEXCore::Config::Initialize();
   FEXCore::Config::Set(FEXCore::Config::CONFIG_IS64BIT_MODE, "1");
@@ -121,11 +129,13 @@ int main() {
   FEXCore::Config::Set(FEXCore::Config::CONFIG_APP_FILENAME, "guest_smoke");
   FEXCore::Config::Set(FEXCore::Config::CONFIG_APP_CONFIG_NAME, "guest_smoke");
 
+  STAGE("config ready");
   TestSignalDelegator signal_delegator{};
   TestSyscallHandler syscall_handler{guest_begin, guest_end};
 
   auto context =
       FEXCore::Context::Context::CreateNewContext(MakeHostFeatures());
+  STAGE("context created");
   context->SetSignalDelegator(&signal_delegator);
   context->SetSyscallHandler(&syscall_handler);
 
@@ -133,12 +143,14 @@ int main() {
     std::printf("[FAIL] FEXCore InitCore failed\n");
     return 1;
   }
+  STAGE("core initialized");
 
   FEXCore::Core::CPUState state{};
   state.rip = guest_begin;
   state.gregs[FEXCore::X86State::REG_RSP] = guest_end - 16;
   state.flags[FEXCore::X86State::RFLAG_IF_LOC] = 1;
 
+  STAGE("creating thread");
   auto* thread = context->CreateThread(&state);
   if (!thread) {
     std::printf("[FAIL] FEXCore CreateThread failed\n");
@@ -146,6 +158,7 @@ int main() {
   }
 
   int failures = 0;
+  STAGE("executing guest");
   if (setjmp(g_exit_jump) == 0) {
     context->ExecuteThread(thread);
     std::printf("[FAIL] guest returned without reaching the syscall\n");

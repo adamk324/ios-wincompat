@@ -117,7 +117,7 @@ jobs:
         run: |
           ar rcs fex-build-sim/libvixl.a \
             $(find fex-build-sim/External/vixl -type f -name '*.o' -path '*vixl.dir*')
-          clang++ -std=c++20 -O2 -DNDEBUG \
+          clang++ -std=c++20 -O2 -g -DNDEBUG \
             -DVIXL_SIMULATOR=1 \
             -DVIXL_INCLUDE_SIMULATOR_AARCH64=1 \
             -DARCHITECTURE_x86_64=1 \
@@ -141,7 +141,12 @@ jobs:
             -o guest_smoke
 
       - name: Run guest smoke test
-        run: ./guest_smoke
+        run: |
+          ./guest_smoke || {
+            echo "=== guest_smoke crashed; retrying under lldb ==="
+            lldb --batch -o run -o bt -- ./guest_smoke 2>&1 | tail -n 150
+            exit 1
+          }
 
       - name: Configure FEXCore (iOS arm64)
         run: >
