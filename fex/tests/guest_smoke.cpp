@@ -152,6 +152,18 @@ int main() {
   STAGE("core initialized");
 
   FEXCore::Core::CPUState state{};
+
+  // Minimal flat GDT: selector 0x08 is 64-bit code (L=1), 0x10 is data.
+  static FEXCore::Core::CPUState::gdt_segment gdt[32]{};
+  gdt[1].L = 1;
+  gdt[1].P = 1;
+  gdt[2].P = 1;
+  state.segment_arrays[0] = gdt;
+  state.cs_idx = 0x08;
+  state.ss_idx = 0x10;
+  state.ds_idx = 0x10;
+  state.es_idx = 0x10;
+
   state.rip = guest_begin;
   state.gregs[FEXCore::X86State::REG_RSP] = guest_end - 16;
   state.flags[FEXCore::X86State::RFLAG_IF_LOC] = 1;
