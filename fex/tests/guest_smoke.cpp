@@ -15,6 +15,7 @@
 #include <FEXCore/Core/SignalDelegator.h>
 #include <FEXCore/Core/X86Enums.h>
 #include <FEXCore/HLE/SyscallHandler.h>
+#include <FEXCore/Utils/AllocatorHooks.h>
 
 #include <csetjmp>
 #include <cstdint>
@@ -130,6 +131,11 @@ int main() {
   FEXCore::Config::Set(FEXCore::Config::CONFIG_APP_CONFIG_NAME, "guest_smoke");
 
   STAGE("config ready");
+  {
+    void* probe = FEXCore::Allocator::aligned_alloc(4, 4);
+    std::fprintf(stderr, "[stage] aligned_alloc(4, 4) = %p\n", probe);
+    FEXCore::Allocator::aligned_free(probe);
+  }
   TestSignalDelegator signal_delegator{};
   TestSyscallHandler syscall_handler{guest_begin, guest_end};
 

@@ -50,6 +50,12 @@ index 138d7ff..b64e8ef 100644
  if (ARCHITECTURE_arm64 AND NOT MINGW AND NOT BUILD_STEAM_SUPPORT)
    # Binfmt_misc files must be installed prior to Source/ installs
    add_subdirectory(Data/binfmts/)
+diff --git a/External/vixl b/External/vixl
+--- a/External/vixl
++++ b/External/vixl
+@@ -1 +1 @@
+-Subproject commit 6561d40650885ad24fbd0aa0cdb20ccb4808d444
++Subproject commit 6561d40650885ad24fbd0aa0cdb20ccb4808d444-dirty
 diff --git a/FEXCore/Source/CMakeLists.txt b/FEXCore/Source/CMakeLists.txt
 index 61385d2..1e4c3f3 100644
 --- a/FEXCore/Source/CMakeLists.txt
@@ -277,7 +283,7 @@ index e2372b3..fea2dc4 100644
  #endif
  } // namespace FEXCore::Allocator
 diff --git a/FEXCore/Source/Utils/AllocatorHooks.cpp b/FEXCore/Source/Utils/AllocatorHooks.cpp
-index 63f84a8..31409dc 100644
+index 63f84a8..39a9d4c 100644
 --- a/FEXCore/Source/Utils/AllocatorHooks.cpp
 +++ b/FEXCore/Source/Utils/AllocatorHooks.cpp
 @@ -13,7 +13,11 @@
@@ -309,7 +315,7 @@ index 63f84a8..31409dc 100644
  }
  void* valloc(size_t size) {
    return ::valloc(size);
-@@ -242,7 +255,11 @@ void free(void* ptr) {
+@@ -242,10 +255,27 @@ void free(void* ptr) {
    return ::free(ptr);
  }
  size_t malloc_usable_size(void* ptr) {
@@ -320,7 +326,23 @@ index 63f84a8..31409dc 100644
 +#endif
  }
  void* aligned_alloc(size_t a, size_t s) {
++#if defined(__APPLE__)
++  // Darwin's aligned_alloc rejects alignments below the pointer size, which
++  // breaks fextl::FEXAlloc<uint32_t> and similar small-alignment containers.
++  if (a < sizeof(void*)) {
++    a = sizeof(void*);
++  }
++  void* Result {};
++  if (::posix_memalign(&Result, a, s) != 0) {
++    return nullptr;
++  }
++  return Result;
++#else
    return ::aligned_alloc(a, s);
++#endif
+ }
+ void aligned_free(void* ptr) {
+   return ::free(ptr);
 diff --git a/FEXCore/Source/Utils/FileUtils.cpp b/FEXCore/Source/Utils/FileUtils.cpp
 index d3e62ca..92633b9 100644
 --- a/FEXCore/Source/Utils/FileUtils.cpp
