@@ -124,6 +124,8 @@ jobs:
             -I fex-src/FEXCore/include \
             -I fex-src/FEXHeaderUtils \
             -I fex-src/External/fmt/include \
+            -I fex-src/External/unordered_dense/include \
+            -I fex-src/External/range-v3/include \
             -I fex-src/External/vixl/src \
             -I fex-build-sim/include \
             fex/tests/guest_smoke.cpp \
