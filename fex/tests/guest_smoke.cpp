@@ -28,7 +28,7 @@ namespace {
 
 std::jmp_buf g_exit_jump;
 std::uint64_t g_guest_rax{};
-std::uint64_t g_guest_rcx{};
+std::uint64_t g_guest_rbx{};
 int g_syscall_count{};
 
 class TestSyscallHandler final : public FEXCore::HLE::SyscallHandler {
@@ -39,7 +39,9 @@ public:
   void HandleSyscall(FEXCore::Core::CpuStateFrame* frame) override {
     ++g_syscall_count;
     g_guest_rax = frame->State.gregs[FEXCore::X86State::REG_RAX];
-    g_guest_rcx = frame->State.gregs[FEXCore::X86State::REG_RCX];
+    g_guest_rbx = frame->State.gregs[FEXCore::X86State::REG_RBX];
+    // Note: x86-64 SYSCALL clobbers RCX (return RIP) and R11 (RFLAGS), so the
+    // test preserves the value it wants to inspect in RBX.
     std::longjmp(g_exit_jump, 1);
   }
 
@@ -109,11 +111,12 @@ int main() {
     return 1;
   }
 
-  // mov rax, 7; mov rcx, 6; imul rax, rcx; syscall
+  // mov rax, 7; mov rcx, 6; imul rax, rcx; mov rbx, rcx; syscall
   static const std::uint8_t kGuestCode[] = {
       0x48, 0xC7, 0xC0, 0x07, 0x00, 0x00, 0x00, // mov rax, 7
       0x48, 0xC7, 0xC1, 0x06, 0x00, 0x00, 0x00, // mov rcx, 6
       0x48, 0x0F, 0xAF, 0xC1,                   // imul rax, rcx
+      0x48, 0x89, 0xCB,                         // mov rbx, rcx
       0x0F, 0x05,                               // syscall
   };
   std::memcpy(guest, kGuestCode, sizeof(kGuestCode));
@@ -201,11 +204,11 @@ int main() {
       ++failures;
     }
 
-    if (g_guest_rcx == 6) {
-      std::printf("[PASS] guest RCX = 6\n");
+    if (g_guest_rbx == 6) {
+      std::printf("[PASS] guest RBX = 6\n");
     } else {
-      std::printf("[FAIL] guest RCX = %llu, expected 6\n",
-                  static_cast<unsigned long long>(g_guest_rcx));
+      std::printf("[FAIL] guest RBX = %llu, expected 6\n",
+                  static_cast<unsigned long long>(g_guest_rbx));
       ++failures;
     }
   }
